@@ -43,7 +43,7 @@ after(async () => {
 type Step =
   | { tool: string; input: Record<string, unknown> }
   | { text: string }
-  | { quota: true };
+  | { upstream: 429 | 503 };
 type Chunk =
   Awaited<
     ReturnType<MockLanguageModelV3["doStream"]>
@@ -65,12 +65,12 @@ function provider(steps: Step[]) {
     async doStream() {
       const step = steps.shift();
       assert.ok(step, "Unexpected model request");
-      if ("quota" in step)
+      if ("upstream" in step)
         throw new APICallError({
           message: "test quota",
           url: "https://example.test",
           requestBodyValues: {},
-          statusCode: 429,
+          statusCode: step.upstream,
         });
       const id = randomUUID();
       const chunks: Chunk[] = [{ type: "stream-start", warnings: [] }];
@@ -516,14 +516,30 @@ test("missing Gemini configuration and quota errors produce explicit responses w
   );
   assert.equal(disabled.event("error").code, "MODEL_UNAVAILABLE");
   assert.equal(disabled.event("order"), undefined);
+  const invalidQuantity = await chat(
+    unset,
+    owner.headers,
+    utter("Order 100 Mysore Masala Dosa from R001, dish D0001"),
+  );
+  assert.match(invalidQuantity.text, /1 and 99/);
+  assert.equal(invalidQuantity.event("preview"), undefined);
 
-  const capped = await serve(context, provider([{ quota: true }]));
+  const capped = await serve(context, provider([{ upstream: 429 }]));
   const limited = await chat(
     capped,
     owner.headers,
     utter("Find a vegetarian dosa"),
   );
   assert.equal(limited.event("error").code, "MODEL_RATE_LIMITED");
+  const transient = await serve(context, provider([{ upstream: 503 }]));
+  const unavailable = await chat(
+    transient,
+    owner.headers,
+    utter("Find a vegetarian dosa"),
+  );
+  assert.equal(unavailable.event("error").code, "MODEL_TRANSIENT");
+  assert.equal(unavailable.event("options"), undefined);
+
   assert.equal(await orderCount(owner.userId), 0);
 });
 
@@ -563,4 +579,114 @@ test("Genie swaps an explicitly requested less-spicy dish and treats quantity qu
   assert.ok(!question.events.some(({ name }) => name === "update_cart_item"));
   const current = await request(base, "/cart", owner.headers, undefined, "GET");
   assert.equal((await current.json()).items[0].quantity, 1);
+});
+
+test("a party-size order forces the requested quantity through both MCP search and add before preview", async (context) => {
+  const base = await serve(
+    context,
+    provider([
+      {
+        tool: "get_menu",
+        input: {
+          restaurant_id: "R001",
+          query: "Mysore Masala Dosa",
+          quantity: 1,
+        },
+      },
+      {
+        tool: "add_to_cart",
+        input: { dish_id: "D0001", quantity: 1 },
+      },
+    ]),
+  );
+  const owner = await user(base);
+  const turn = await chat(
+    base,
+    owner.headers,
+    utter("Mysore Masala Dosa for two"),
+  );
+  assert.equal(turn.event("preview").cart.total, 686);
+  assert.equal(turn.event("preview").cart.items[0].quantity, 2);
+  assert.equal(await orderCount(owner.userId), 0);
+  for (const name of ["get_menu", "add_to_cart"]) {
+    const tool = turn.events.find(
+      (event) =>
+        event.type === "tool" &&
+        event.phase === "started" &&
+        event.name === name,
+    );
+    assert.equal(tool.arguments.quantity, 2);
+  }
+});
+
+test("an unavailable named restaurant cannot be replaced by a model-selected one", async (context) => {
+  const base = await serve(
+    context,
+    provider([
+      { tool: "get_menu", input: { restaurant_id: "R001" } },
+      { tool: "search_restaurants", input: { query: "Chaat Hub 1" } },
+      { tool: "add_to_cart", input: { dish_id: "D0001" } },
+    ]),
+  );
+  const owner = await user(base);
+  const turn = await chat(
+    base,
+    owner.headers,
+    utter("Order from Missing Kitchen 7, whatever they recommend"),
+  );
+  assert.match(turn.text, /no matches/);
+  assert.equal(turn.event("preview"), undefined);
+  assert.equal(turn.event("options"), undefined);
+  assert.ok(!turn.events.some((event) => event.name === "add_to_cart"));
+  assert.equal(await orderCount(owner.userId), 0);
+});
+
+test("a broader match is identified as an alternative and requires selection before adding", async (context) => {
+  const base = await serve(
+    context,
+    provider([
+      { tool: "search_restaurants", input: { query: "egg fried rice" } },
+      {
+        tool: "get_menu",
+        input: { restaurant_id: "R001", query: "Mysore Masala Dosa" },
+      },
+      { tool: "add_to_cart", input: { dish_id: "D0001" } },
+    ]),
+  );
+  const owner = await user(base);
+  const turn = await chat(base, owner.headers, utter("Order egg fried rice"));
+  assert.equal(
+    turn.event("options").alternative_reason,
+    "NO_EXACT_CATALOGUE_MATCH",
+  );
+  assert.ok(
+    turn
+      .event("options")
+      .dishes.some((dish: { dish_id: string }) => dish.dish_id === "D0001"),
+  );
+  assert.equal(turn.event("preview"), undefined);
+  assert.ok(!turn.events.some((event) => event.name === "add_to_cart"));
+  assert.equal(await orderCount(owner.userId), 0);
+});
+
+test("a grounded explicit dish ID can reach a high-value preview when the model stops after reading", async (context) => {
+  const base = await serve(
+    context,
+    provider([
+      {
+        tool: "get_menu",
+        input: { restaurant_id: "R001", query: "Mysore Masala Dosa" },
+      },
+      { text: "Would you like these dosas?" },
+    ]),
+  );
+  const owner = await user(base, 3000);
+  const turn = await chat(
+    base,
+    owner.headers,
+    utter("Order 6 Mysore Masala Dosa from R001, dish D0001"),
+  );
+  assert.equal(turn.event("preview").cart.total, 2058);
+  assert.equal(turn.event("preview").requires_additional_confirmation, true);
+  assert.equal(await orderCount(owner.userId), 0);
 });

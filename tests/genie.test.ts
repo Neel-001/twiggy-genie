@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   extractConstraints,
+  orderQuantity,
+  requestedIntent,
   redactedText,
   replyDecision,
   safeLabel,
@@ -74,4 +76,16 @@ test("credentials and known addresses are removed, and unsafe labels fall back t
     "D0001",
   );
   assert.equal(safeLabel("Mysore Masala Dosa", "D0001"), "Mysore Masala Dosa");
+});
+
+test("a food request for a stated party size opens checkout while browsing stays read-only", () => {
+  assert.equal(requestedIntent("Chicken biryani for two"), "order");
+  assert.equal(orderQuantity("Chicken biryani for two"), 2);
+  assert.equal(orderQuantity("Order 6 Mysore Masala Dosa"), 6);
+  assert.equal(orderQuantity("Order 100 dosas"), 100);
+  assert.equal(orderQuantity("Add -1 dosa"), -1);
+  assert.equal(orderQuantity("Add 1.5 dosas"), 1.5);
+  assert.equal(requestedIntent("Show chicken biryani for two"), "browse");
+  assert.equal(requestedIntent("Chicken biryani for two?"), "browse");
+  assert.equal(orderQuantity("Order 2 dosas and 1 idli"), undefined);
 });

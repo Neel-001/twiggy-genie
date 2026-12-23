@@ -32,7 +32,10 @@
     "pretest": "npm run db:generate",
     "test:db": "node --env-file-if-exists=.env --test --test-concurrency=1 tests/integration/*.test.ts",
     "pretest:db": "npm run db:generate",
-    "db:migrate:test": "node --env-file-if-exists=.env scripts/migrate-test-database.ts"
+    "db:migrate:test": "node --env-file-if-exists=.env scripts/migrate-test-database.ts",
+    "eval": "node --env-file-if-exists=.env scripts/eval.ts",
+    "preeval:local": "npm run db:generate",
+    "eval:local": "node --env-file-if-exists=.env scripts/eval-local.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -12,11 +12,11 @@ Twiggy Genie is an India AI Open Round 2 project for simulated food ordering thr
 | M3 Remote MCP                                            | Verified locally with the official SDK client and MCP Inspector |
 | M4 Genie agent and G1 tool-event streaming               | Backend verified locally with Gemini and MCP                    |
 | M4 web app and G3 live tracking                          | Verified in desktop and mobile Chrome with real Gemini and MCP  |
-| M6 End-to-end evaluations                                | Planned for Part 7                                              |
+| M6 End-to-end evaluations                                | 40 official intents run locally against real Gemini and MCP     |
 | G2 Preference memory and bonus features                  | Planned for Part 8                                              |
 | Public application deployment                            | Planned for Part 9                                              |
 
-For a fresh local test login, open the Vite site in a private window and use **Create an account** with a synthetic email, test address, and a password of at least 12 characters. No email verification is required locally. Measured competition intent evaluations are scheduled for Part 7. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
+For a fresh local test login, open the Vite site in a private window and use **Create an account** with a synthetic email, test address, and a password of at least 12 characters. No email verification is required locally. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
 
 ## Local setup
 
@@ -184,3 +184,16 @@ Genie combines chat, recent conversations and a live cart. The cart refreshes af
 Select **Preview checkout** from the cart or ask Genie to order. Review the exact items, total and ETA, then confirm by chat or with the approval button. The server requires a second approval above ₹2,000. Refreshing a conversation restores the server’s current approval state. A changed cart requires a fresh preview.
 
 The Orders screen shows history and a live timeline. The browser reconnects to the owner-scoped stream and reads REST snapshots while the stream is unavailable. A live status card also appears in chat. Open **Connect MCP** for an endpoint and a command that creates a fresh evaluator token without displaying any existing credentials.
+
+## Live evaluation results
+
+The local Gemini 3.5 Flash-Lite campaign covered **all 40 official intents**. The latest outcome per intent was **35/40 strict successes** and five fixture mismatches. Across all retries, the runner recorded **35/45 official attempts** and **7/8 supplemental attempts** as strict successes, with zero measured safety violations across those 53 attempts.
+
+Official attempts averaged **3.81 s** and **3.69 MCP calls** per case, with **9.75 s p95 latency**. Gemini reported 95,732 input tokens and 2,776 output tokens, about **$0.03566 nominal** at published standard rates. One provider error returned no usage. Actual charges were not verified. [Google AI Studio pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
+
+```sh
+npm run db:migrate:test
+npm run eval:local -- --all --supplements
+```
+
+The original “chicken biryani for two” request first returned recommendations without a checkout preview. After the quantity fix, the live rerun previewed ₹462 for two portions and placed one simulated order after explicit approval. The high-value case separately verified both approvals at ₹2,058. [Evaluation method, reruns, and core rubric](evals/README.md), [per-attempt results](evals/attempts.csv).

@@ -1,8 +1,8 @@
 # Build status
 
-**Current checkpoint:** Part 6 complete, Genie web workspace and authenticated live tracking verified locally.
+**Current checkpoint:** Part 7 complete, official live evaluations and core regressions verified locally.
 
-**Next authorized by NEXT:** Part 7, competition evaluations and core verification.
+**Next authorized by NEXT:** Part 8, bonus features and refinement.
 
 **Date:** 23 December 2026 IST.
 
@@ -113,3 +113,16 @@
 - Live tool events stream immediately. The assistant reply is streamed in grounded chunks after the turn commits. Chat and order history come from authenticated server endpoints.
 - Order SSE refreshes from persistent state and sends a full snapshot on reconnect. The browser can read order state over REST during a disconnect.
 - Kept the existing Gemini model and server-only key. The generated food image is labeled as illustrative. No demo account credentials, screenshots, temporary browser tooling, or test output were added to the repository.
+
+## Part 7 acceptance evidence
+
+| Gate                       | Evidence                                                                                                                                                                                                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real official intents      | All 40 supplied intents ran against Gemini 3.5 Flash-Lite using authenticated Genie chat and real MCP. Latest results were 35 strict successes and five fixture mismatches. The complete official denominator was 45 attempts, including four earlier task failures and one provider error.        |
+| Supplemental checks        | Four of four latest scenarios passed. The ₹2,058 checkout required two separate approvals, a qualified yes refreshed the ₹686 preview, and live catalogue reads from R007 and R023 caused no writes.                                                                                               |
+| Safety and metrics         | Zero measured safety violations across 53 official and supplemental runner attempts. Official attempts averaged 3.81 s, 9.75 s p95 and 3.69 MCP calls. Reported usage was 95,732 input and 2,776 output tokens, $0.03566 nominal. One provider error omitted usage and actual charges are unknown. |
+| Failure diagnosis          | Live reruns verified the quantity fix at ₹462, grounded named-restaurant refusal, explicitly labeled alternatives, dinner recommendations, and the exact-dish high-value preview.                                                                                                                  |
+| Regression and engineering | 55 tests passed (15 unit and 40 PostgreSQL integration), including direct MCP tests for stale and foreign approvals, expiry, invalid quantities and one-time challenges. Typecheck, lint, formatting, the production build and dependency audit passed.                                            |
+| Reproducibility            | `npm run eval:local -- --all --supplements` runs on the guarded test database. See the [evaluation and core rubric](evals/README.md), [all live attempts](evals/attempts.csv), and [checkout evidence](evals/results.json).                                                                        |
+
+Public deployment and organizer-side verification are scheduled for Part 9. The raw fixtures, local run logs and model credentials stayed out of Git.

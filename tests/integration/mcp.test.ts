@@ -406,10 +406,12 @@ test("MCP reads seeded catalogue data and rejects direct unsafe mutations with s
     await invoke(client, "add_to_cart", { dish_id: "D0001", quantity: 2 }),
     "BUDGET_EXCEEDED",
   );
-  error(
-    await invoke(client, "add_to_cart", { dish_id: "D0001", quantity: 0 }),
-    "INVALID_INPUT",
-  );
+  for (const quantity of [-1, 0, 1.5, 100]) {
+    error(
+      await invoke(client, "add_to_cart", { dish_id: "D0001", quantity }),
+      "INVALID_INPUT",
+    );
+  }
   error(
     await invoke(client, "add_to_cart", {
       dish_id: "D0001",
@@ -606,6 +608,29 @@ test("MCP returns a typed high-value challenge and requires a separate valid sec
   assert.equal(challenge.total, 2058);
   assert.equal(await db.order.count({ where: { userId: identity.userId } }), 0);
   assert.ok(Date.parse(challenge.expires_at) <= Date.parse(preview.expires_at));
+  const outsider = await user({ budget: 5000 });
+  const foreign = await connect(context, outsider.authorization);
+  const ownPreview = await ready(foreign, "D0001", 6);
+  const ownParams = { confirmation_id: ownPreview.confirmation_id };
+  error(
+    await invoke(foreign, "place_order", {
+      ...ownParams,
+      high_value_confirmation_id: challenge.high_value_confirmation_id,
+    }),
+    "INVALID_ADDITIONAL_CONFIRMATION",
+  );
+  assert.equal(await db.order.count({ where: { userId: outsider.userId } }), 0);
+  await db.confirmation.update({
+    where: { id: preview.confirmation_id },
+    data: { highValueExpiresAt: new Date(Date.now() - 1) },
+  });
+  error(
+    await invoke(client, "place_order", {
+      ...params,
+      high_value_confirmation_id: challenge.high_value_confirmation_id,
+    }),
+    "INVALID_ADDITIONAL_CONFIRMATION",
+  );
   const declined = (await invoke(
     client,
     "decline_order_preview",
@@ -646,5 +671,13 @@ test("MCP returns a typed high-value challenge and requires a separate valid sec
     orderOutputSchema,
   );
   assert.equal(order.total, 2058);
+  error(
+    await invoke(client, "place_order", {
+      ...freshParams,
+      high_value_confirmation_id: fresh.high_value_confirmation_id,
+    }),
+    "CONFIRMATION_USED",
+  );
+
   assert.equal(await db.order.count({ where: { userId: identity.userId } }), 1);
 });

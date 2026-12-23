@@ -25,3 +25,7 @@ OpenAI Codex implemented and tested Genie chat, authenticated MCP orchestration,
 ## Part 6 · 23 December 2026 IST
 
 OpenAI Codex implemented the responsive Genie workspace, account and profile flows, catalogue, cart, checkout UI, and authenticated order tracking. Codex verified the flows in real desktop and fresh mobile Chrome contexts. Gemini 3.5 Flash-Lite handled the live ordering turn through MCP. OpenAI image generation produced the labeled illustrative dosa photograph used in the web interface. No competition intent evaluations were performed in this part.
+
+## Part 7 · 23 December 2026 IST
+
+OpenAI Codex built and tested the evaluation runner and independent catalogue checks, diagnosed failures against the live service, and added targeted agent and MCP regressions. The evaluation used the existing Gemini 3.5 Flash-Lite configuration for 40 official intents and four supplemental scenarios. Repeat attempts and provider errors are recorded. Deterministic tests use model doubles in a separate suite and are excluded from the live metrics.

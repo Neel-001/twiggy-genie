@@ -76,6 +76,35 @@ export function quantityEdit(message: string) {
   return value ? (numbers.get(value) ?? Number(value)) : undefined;
 }
 
+export function orderQuantity(message: string) {
+  const text = plainReply(message);
+  const match =
+    text.match(
+      /\bfor (one|two|three|four|five|[+-]?\d+(?:\.\d+)?)(?: people| persons?)?$/,
+    ) ??
+    text.match(
+      /^(?:please )?(?:order|get me|bring me|add)\s+(one|two|three|four|five|[+-]?\d+(?:\.\d+)?)\b(?=\s+[a-z])(?!.*\band\b)/,
+    );
+  const value = match?.[1];
+  return value ? (numbers.get(value) ?? Number(value)) : undefined;
+}
+
+export function catalogueReference(message: string) {
+  const restaurantId = message.match(/\bR[0-9]{3}\b/i)?.[0].toUpperCase();
+  const dishId = message.match(/\bD[0-9]{4}\b/i)?.[0].toUpperCase();
+  // A request of the form "order from <name>" identifies a restaurant, not a cuisine suggestion.
+  const name = message
+    .match(
+      /^\s*(?:please )?(?:order|add) from\s+([a-z][a-z0-9 '&’.-]{1,79}?)(?=\s*[,;!?()]|$)/i,
+    )?.[1]
+    ?.trim();
+  const restaurantName =
+    name && !/^(?:an?|any|some|my|the nearest|the best)\s/i.test(name)
+      ? name.replace(/\.$/, "")
+      : undefined;
+  return { restaurantId, restaurantName, dishId };
+}
+
 export function requestedIntent(message: string) {
   const text = plainReply(message);
   if (
@@ -122,6 +151,13 @@ export function requestedIntent(message: string) {
   )
     return "order";
   if (/\badd\b/.test(text)) return "add";
+  if (
+    !message.trim().endsWith("?") &&
+    /^[a-z].+\bfor (?:one|two|three|four|five|[1-9]\d?)(?: people| persons?)?$/.test(
+      text,
+    )
+  )
+    return "order";
   return "browse";
 }
 

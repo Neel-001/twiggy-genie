@@ -18,6 +18,7 @@ import { combineConstraints } from "../commerce/rules.ts";
 import { HttpError } from "../http-error.ts";
 import {
   extractConstraints,
+  orderQuantity,
   plainReply,
   quantityEdit,
   replyDecision,
@@ -424,6 +425,19 @@ export async function runGenie(options: {
     return "Which previous order would you like to repeat? Please share its order ID or dish.";
   }
 
+  const requestedQuantity =
+    intent === "order" || intent === "add"
+      ? orderQuantity(userText)
+      : undefined;
+  if (
+    requestedQuantity !== undefined &&
+    (!Number.isInteger(requestedQuantity) ||
+      requestedQuantity < 1 ||
+      requestedQuantity > 99)
+  ) {
+    return "Choose a whole quantity between 1 and 99.";
+  }
+
   if (!model)
     throw new HttpError(
       503,
@@ -450,6 +464,7 @@ export async function runGenie(options: {
     model,
     tools,
     message: prompt,
+    referenceText: userText,
     constraints: state.constraints,
     cart,
     profile,
@@ -459,6 +474,7 @@ export async function runGenie(options: {
     swapFrom,
     lessSpicy: /\b(?:less spicy|milder|kam teekha|kam spicy)\b/i.test(userText),
     mode: intent,
+    quantity: requestedQuantity,
   });
 
   if (generated.modelInterrupted)
@@ -497,13 +513,21 @@ export async function runGenie(options: {
   }
   if (generated.options.length) {
     const options = generated.options.slice(0, 3);
-    emit({ type: "options", dishes: options });
+    emit({
+      type: "options",
+      dishes: options,
+      ...(generated.alternatives && {
+        alternative_reason: "NO_EXACT_CATALOGUE_MATCH",
+      }),
+    });
     const list = options
       .map(
         (dish) =>
           `${dish.name} from ${dish.restaurant} (${money(dish.price)}, ${dish.eta_minutes} min)`,
       )
       .join("; ");
+    if (generated.alternatives)
+      return `I couldn’t find an exact match. These are available alternatives: ${list}. Would you like one of these?`;
     return `I found ${list}. ${intent === "browse" ? "Would you like one of these?" : "Which option should I use?"}`;
   }
   if (generated.failure) {
