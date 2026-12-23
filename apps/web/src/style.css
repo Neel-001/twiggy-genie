@@ -1,0 +1,25 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #26170f;
+  background: #fff8f1;
+}
+
+body {
+  margin: 0;
+  padding: clamp(1.5rem, 7vw, 5rem);
+}
+
+main {
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+h1 {
+  margin-block: 0 0.5rem;
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  letter-spacing: -0.06em;
+}
+
+[role="status"] {
+  color: #77452a;
+}

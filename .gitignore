@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+.DS_Store
+/data/twiggy_genie_v1/
+/Twiggy_Genie_Master_Build_Prompt.md

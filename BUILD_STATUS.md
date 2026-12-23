@@ -1,0 +1,29 @@
+# Build status
+
+**Current checkpoint:** Part 1, project scaffold, brief verification, and data inspection.
+
+**Next authorized by NEXT:** Part 2, database, seeding, auth, and profiles.
+
+**Date:** 23 December 2026 IST.
+
+## Part 1 acceptance evidence
+
+| Gate                                             | Evidence                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clean install                                    | `npm ci` installed 196 packages from the lockfile under Node 24.18.0 and npm 11.16.0. npm reported zero known vulnerabilities and an install-script notice for optional `fsevents`.                                                                                                                                                   |
+| Dataset integrity                                | `npm run data:import -- <official ZIP>` validated the archive members and CSV equivalence for all 120 restaurant and 3,000 dish rows. `npm run data:verify` checked canonical IDs, foreign keys, 25 dishes per restaurant, field values, all 40 intent records, and catalogue mismatches. See [the integrity report](data/README.md). |
+| Typecheck, lint, formatting and production build | `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm run build`.                                                                                                                                                                                                                                                     |
+| Automated tests                                  | `npm test` passed 6 of 6 tests. It exercised both health paths, safe failure for malformed or oversized JSON, redacted logs, SPA route separation, environment parsing, and official fixture validation.                                                                                                                              |
+| Runtime smoke checks                             | Local development and compiled production startup, API health, production navigation and built assets, reserved JSON responses, the Vite health proxy, and release of all loopback ports on shutdown.                                                                                                                                 |
+| Evaluator contract                               | The exact `POST /api/eval/token`, `/mcp`, eight MCP tool names, and four profile diet spellings are recorded in [README](README.md) and shared contracts. Token issuance and MCP transport are scheduled for Parts 2 and 4.                                                                                                           |
+| Documentation                                    | [README](README.md), [architecture](ARCHITECTURE.md), this log, [AI usage](AI_USAGE.md), sanitized `.env.example`, and [dataset report](data/README.md). The full master plan is available as an ignored local reference.                                                                                                             |
+| Repository                                       | A fresh public GitHub repository was created and verified at 18:02 IST on 23 December 2026. [Neel-001/twiggy-genie](https://github.com/Neel-001/twiggy-genie)                                                                                                                                                                         |
+
+## Decisions and issues
+
+- Reviewed all eight supplied screenshots. Submission requires a new public repository, a working live origin until 31 January 2027, the exact evaluator interface, and genuine development history. Submission closes 27 December 2026 at 11:59 PM IST. Deployment and entry submission are later activities.
+- Kept the fixture archive and extracted data local because the materials do not specify redistribution terms. Preserved spice 0 as an observed value. Recorded unavailable requested dishes and an absent restaurant name in the integrity report.
+- Used Node's built-in test runner and native TypeScript stripping for local development. Used separate build and runtime checks and exact direct dependency pins. The first typecheck flagged missing Vite CSS declarations, resolved with the Vite client types. The sandbox denied loopback sockets, so the HTTP tests were rerun with approval. The development smoke test surfaced an IPv4 binding mismatch and a lingering child process. The Vite development server now binds to IPv4 loopback and shares a lifecycle with Express.
+- Part 1 requires no PostgreSQL, bearer credentials, or AI provider. A local database server was unavailable during inspection and Docker's daemon was stopped. Part 2 should establish local PostgreSQL and a separate test database.
+- Implementation files are under `apps/`, `packages/contracts/`, `scripts/`, `tests/`, and `data/README.md`. Keep raw descriptions out of model context and use the shared contract types as routes are added.
+- Compatibility references checked during setup. [Express 5 migration guide](https://expressjs.com/en/guide/migrating-5/), [Vite guide](https://vite.dev/guide/), [Node 24 CLI](https://nodejs.org/docs/latest-v24.x/api/cli.html), [Zod API](https://zod.dev/api).
