@@ -13,3 +13,7 @@ OpenAI Codex implemented and tested the PostgreSQL migration, fixture seed, auth
 ## Part 3 · 23 December 2026 IST
 
 OpenAI Codex implemented the commerce REST API, shared catalogue and cart guardrails, transactional checkout, and timestamp-driven order simulator. Codex verified the implementation using the official fixtures against the dedicated local PostgreSQL database. No LLM calls or competition intent evaluations occurred in this part.
+
+## Part 4 · 23 December 2026 IST
+
+OpenAI Codex implemented the authenticated stateless MCP adapter and typed tool registry on the official TypeScript SDK. Codex verified the local endpoint with the SDK client, HTTP protocol checks, and MCP Inspector against the dedicated PostgreSQL test database. No LLM calls or competition intent evaluations occurred in this part.

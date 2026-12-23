@@ -1,3 +1,4 @@
+import { MCP_PATH } from "@twiggy/contracts";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -61,11 +62,13 @@ export function createApp(
     webDist = defaultWebDist,
     log,
     apiRoutes,
+    mcpHandler,
     trustedProxies,
   }: {
     webDist?: string;
     log?: Logger;
     apiRoutes?: Router;
+    mcpHandler?: RequestHandler;
     trustedProxies?: readonly string[];
   } = {},
 ) {
@@ -109,7 +112,8 @@ export function createApp(
   api.use(express.json({ limit: "32kb", inflate: false }));
   if (apiRoutes) api.use(apiRoutes);
   app.use("/api", api, notFound);
-  app.use("/mcp", notFound);
+  if (mcpHandler) app.all(MCP_PATH, mcpHandler);
+  app.use(MCP_PATH, notFound);
 
   if (config.mode === "production") {
     app.use(

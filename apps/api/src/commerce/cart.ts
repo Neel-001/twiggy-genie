@@ -149,7 +149,7 @@ export function cartView(draft: CartDraft, version = draft.cart.version) {
       };
     }),
     subtotal: assessment.totalPaise / 100,
-    fees: 0,
+    fees: 0 as const,
     total: assessment.totalPaise / 100,
     profile_budget: profile.budgetPaise / 100,
     remaining_budget: Math.max(0, budgetLimit - assessment.totalPaise) / 100,

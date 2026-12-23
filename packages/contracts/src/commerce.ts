@@ -68,6 +68,9 @@ export const menuSchema = catalogueFiltersSchema
   })
   .refine(validateConstraintRange);
 
+export const mcpMenuInputSchema = menuSchema.safeExtend({
+  restaurant_id: restaurantIdSchema,
+});
 export const addItemSchema = z.strictObject({
   dish_id: dishIdSchema,
   quantity: quantitySchema.default(1),

@@ -1,8 +1,8 @@
 # Build status
 
-**Current checkpoint:** Part 3 complete, commerce API, cart, guardrails, and order simulator.
+**Current checkpoint:** Part 4 complete, authenticated MCP transport, tools, and real-client verification.
 
-**Next authorized by NEXT:** Part 4, authenticated remote MCP server and real client verification.
+**Next authorized by NEXT:** Part 5, Genie AI agent and multi-turn orchestration.
 
 **Date:** 23 December 2026 IST.
 
@@ -64,3 +64,19 @@
 - Cart and preview writes serialize on the owner row. Checkout takes short shared catalogue locks before re-reading values, then consumes the confirmation and creates the snapshot in one transaction. High-value first-stage retries rotate the outstanding challenge. The server enforces the approval sequence while the later Genie agent will require separate human actions.
 - Order progress derives from persisted timestamps. Tracking and cancellation materialize due events whenever an order is accessed. Live push and chat integration are later checkpoints.
 - Shared schemas live in `packages/contracts/src/commerce.ts`. The services under `apps/api/src/commerce/` are ready for the Part 4 MCP adapter; the REST contract and timing assumptions are in [README](README.md).
+
+## Part 4 acceptance evidence
+
+| Gate                   | Evidence                                                                                                                                                                                                                                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Official MCP transport | The same Express origin serves `POST /api/eval/token` and stateless SDK Streamable HTTP at `/mcp`. Tested MCP 2025-11-25 initialization, a 202 notification acknowledgement, 405 for authenticated session methods, invalid Origin, bearer failures, malformed or oversized JSON, and media and protocol negotiation failures.    |
+| Typed tools            | The official SDK client and Inspector 2.10.1 strict discovery found all eight required and seven supporting tools. Success, structured failure, and high-value challenge payloads have explicit JSON Schema variants.                                                                                                             |
+| Commerce and isolation | SDK client integration tests used real evaluator tokens and verified seeded menu R001, raw-description exclusion, allergen and diet blocks, closed and over-budget rejections, REST/MCP cart consistency, separate users, preview expiry and invalidation, high-value approval, single-use placement, tracking, and cancellation. |
+| External client        | Inspector connected to compiled Express on loopback. It initialized, passed strict tool discovery, read R001, surfaced `ALLERGEN_VIOLATION`, and completed cart, preview, placement, tracking, and cancellation. It also validated the high-value schema and placed a ₹2,058 order only after the second approval.                |
+| Regression and build   | `npm ci`, npm audit (zero known vulnerabilities), `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm run build` passed. `npm test` passed 10/10 and `npm run test:db` passed 25/25, including six MCP integration tests.                                                                                       |
+
+### Part 4 decisions and issues
+
+- Pinned official SDK 1.32.3 and verified Inspector 2.10.1 with the existing Node 24.18 runtime. Inspector is an external test client and is not an application dependency. [Connection commands and tool contracts](README.md#connect-an-mcp-client).
+- Initial Inspector discovery succeeded, but its client validated a structured allergen rejection against the success-only schema. Each advertised result now includes separate strict variants for the success and failure envelopes. Placement additionally advertises the structured second-approval challenge. The strict discovery and error call then passed in Inspector.
+- Every accepted MCP request independently verifies its bearer and checks the Origin when supplied. No session IDs, protocol sessions, user-selection arguments, or alternate commerce service are required. No hosted endpoint or third-party assistant connection was tested in this checkpoint.

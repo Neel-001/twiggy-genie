@@ -267,9 +267,9 @@ function orderView(order: OrderDetail) {
     restaurant_id: order.restaurantId,
     status: order.status,
     total: order.totalPaise / 100,
-    fees: 0,
+    fees: 0 as const,
     eta_minutes: order.etaMinutes,
-    simulated: true,
+    simulated: true as const,
     can_cancel: cancellable(order.status),
     items: order.items.map((line) => ({
       dish_id: line.dishId,

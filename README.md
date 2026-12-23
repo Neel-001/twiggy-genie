@@ -4,16 +4,16 @@ Twiggy Genie is an India AI Open Round 2 project for simulated food ordering thr
 
 ## Build status
 
-| Feature                                                  | Status                                    |
-| -------------------------------------------------------- | ----------------------------------------- |
-| Express API, React workspace, health, fixture validation | Part 1 verified locally                   |
-| M1 Auth, profiles, isolated evaluator users              | API verified locally with PostgreSQL      |
-| M2 Commerce and order simulator, M5 server guardrails    | REST API verified locally with PostgreSQL |
-| M3 Remote MCP                                            | Planned for Part 4                        |
-| M4 Agent and web app, G1 streaming and G3 tracking       | Planned for Parts 5–6                     |
-| M6 End-to-end evaluations                                | Planned for Part 7                        |
-| G2 Preference memory and bonus features                  | Planned for Part 8                        |
-| Public application deployment                            | Planned for Part 9                        |
+| Feature                                                  | Status                                                          |
+| -------------------------------------------------------- | --------------------------------------------------------------- |
+| Express API, React workspace, health, fixture validation | Part 1 verified locally                                         |
+| M1 Auth, profiles, isolated evaluator users              | API verified locally with PostgreSQL                            |
+| M2 Commerce and order simulator, M5 server guardrails    | REST API verified locally with PostgreSQL                       |
+| M3 Remote MCP                                            | Verified locally with the official SDK client and MCP Inspector |
+| M4 Agent and web app, G1 streaming and G3 tracking       | Planned for Parts 5–6                                           |
+| M6 End-to-end evaluations                                | Planned for Part 7                                              |
+| G2 Preference memory and bonus features                  | Planned for Part 8                                              |
+| Public application deployment                            | Planned for Part 9                                              |
 
 The API supports local signup with a test-only email and password. The browser account flow and measured intent evaluations are scheduled for later parts. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
 
@@ -48,7 +48,7 @@ With the production build running, Express serves the SPA and HTTP routes at the
 
 ## Competition interface
 
-The evaluator contract reserves `POST /api/eval/token` with a JSON profile such as `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}`. Each successful request must create a fresh isolated user and return `{"token":"..."}`. Its bearer token is used at `/mcp`, a remote Streamable HTTP endpoint. The token route and reusable bearer verifier work. The MCP endpoint is reserved for the Part 4 transport.
+The evaluator contract reserves `POST /api/eval/token` with a JSON profile such as `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}`. Each successful request must create a fresh isolated user and return `{"token":"..."}`. Its bearer token is used at `/mcp`, a remote Streamable HTTP endpoint. The token route and the MCP endpoint share the same application origin and use the same account identity as the REST API.
 
 The required MCP tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, and `cancel_order`. `preview_order` issues a confirmation ID. `place_order` requires a valid unexpired confirmation ID. Totals above ₹2,000 require a second approval.
 
@@ -64,7 +64,7 @@ The required MCP tools are `search_restaurants`, `get_menu`, `add_to_cart`, `vie
 
 Send `Content-Type: application/json` for signup, login, profile updates, and evaluator provisioning. Browser signup, login and logout require the SPA's exact `Origin`. Cookies expire after seven days. Passwords for signup require at least 12 characters and accept up to 128 UTF-8 bytes. Signup and login share a limit of 16 requests per source IP per minute. The evaluator endpoint allows 120 per source IP per minute. Limits apply per server process.
 
-Obtain a local evaluator token with this request. The response token expires after two hours. Until the MCP transport is implemented, verify it using `Authorization: Bearer <token>` on `GET /api/profile`.
+Obtain a local evaluator token with this request. The response token expires after two hours. Use `Authorization: Bearer <token>` at `/mcp` or on `GET /api/profile`.
 
 ```sh
 curl --fail-with-body --json '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' \
@@ -114,3 +114,53 @@ Restaurant opening status comes from the source flag. ETA uses Haversine distanc
 Checkout previews expire in five minutes. A newer preview, explicit decline, relevant profile change, or cart edit invalidates the previous preview. When the total exceeds ₹2,000, the first placement request returns HTTP 409 with `ADDITIONAL_CONFIRMATION_REQUIRED`, `high_value_confirmation_id`, and its expiry. Show the total and ask for a second approval before using that challenge. The challenge lasts up to two minutes and cannot outlive the preview. A retry of the first stage issues a replacement challenge.
 
 Simulated states advance after 5, 15, 35, and 60 seconds from placement. Tracking and cancellation reconcile all due states from PostgreSQL timestamps, including after a server restart. These demo intervals are independent of the delivery estimate.
+
+## Connect an MCP client
+
+Set the client to **Streamable HTTP** at `http://127.0.0.1:3000/mcp` for local development, with an `Authorization: Bearer <token>` header from [the evaluator token route](#authentication-and-profiles). The server uses the official TypeScript SDK 1.32.3 and negotiates MCP 2025-11-25 with compatible clients. Each POST receives a JSON-RPC response or a 202 acknowledgement. The transport is stateless and does not issue an MCP session ID. Authenticated GET and DELETE return 405 because there is no standalone event stream or transport session to close. An `Origin` header, when sent, must match an entry in `APP_ORIGINS`. The route uses explicit bearer setup.
+
+### MCP Inspector
+
+MCP Inspector 2.10.1 was verified against the compiled local service. Use the following commands from the project root with the local app running. The temporary configuration file has owner-only access and is removed when the subshell exits.
+
+```sh
+(
+  set -eu
+  CONFIG="$(mktemp)"
+  trap 'rm -f "$CONFIG"' EXIT
+  chmod 600 "$CONFIG"
+  curl --fail-with-body --silent --show-error \
+    --json '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' \
+    http://127.0.0.1:3000/api/eval/token |
+    node -e 'const fs = require("node:fs"); const {token} = JSON.parse(fs.readFileSync(0,"utf8")); if (!token) process.exit(1); fs.writeFileSync(process.argv[1], JSON.stringify({mcpServers:{twiggy:{type:"streamable-http",url:"http://127.0.0.1:3000/mcp",headers:{Authorization:"Bearer "+token}}}}));' "$CONFIG"
+
+  npm exec --yes --package=@modelcontextprotocol/inspector@2.10.1 -- \
+    mcp-inspector --cli --config "$CONFIG" --server twiggy --protocol-era legacy \
+    --method tools/list --strict
+
+  npm exec --yes --package=@modelcontextprotocol/inspector@2.10.1 -- \
+    mcp-inspector --cli --config "$CONFIG" --server twiggy --protocol-era legacy \
+    --method tools/call --tool-name get_menu --tool-args-json '{"restaurant_id":"R001"}'
+)
+```
+
+The official SDK integration tests run with `npm run test:db` after migrating the dedicated test database. The tests mint isolated evaluator accounts, initialize MCP, discover schemas, exercise order placement and cancellation, and check rejection paths.
+
+### Tool schemas
+
+`tools/list` publishes the exact JSON schemas, defaults, and annotations. Each output schema covers both its successful payload and structured tool failures. Success results include `structuredContent` and a JSON text copy. Tool failures use `isError: true` with structured `error.code` and `error.message`. The high-value challenge adds `high_value_confirmation_id`, `expires_at`, and `total` without creating an order. Transport and protocol failures use HTTP or JSON-RPC errors.
+
+| Required tool        | Arguments                                                                                                                                     | Successful result                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `search_restaurants` | All optional. Accepts the commerce search fields above, including `diet`, `exclude_allergens`, `max_total`, `quantity`, and `max_eta_minutes` | `restaurants` with matching dishes and `pagination`             |
+| `get_menu`           | `restaurant_id`; optional search fields and `include_ineligible`                                                                              | `restaurant`, `dishes`, and `pagination`                        |
+| `add_to_cart`        | `dish_id`, optional `quantity` (default 1) and `constraints`                                                                                  | Cart snapshot                                                   |
+| `view_cart`          | None                                                                                                                                          | Cart snapshot                                                   |
+| `preview_order`      | None                                                                                                                                          | Cart snapshot plus confirmation ID, expiry, and high-value flag |
+| `place_order`        | `confirmation_id`; `high_value_confirmation_id` only when challenged and separately approved                                                  | Simulated order snapshot                                        |
+| `track_order`        | `order_id`                                                                                                                                    | Current simulated order and timeline                            |
+| `cancel_order`       | `order_id`                                                                                                                                    | Cancelled simulated order and timeline                          |
+
+Supporting tools include `update_cart_item(dish_id, quantity)`, `remove_from_cart(dish_id)`, `swap_cart_item(from_dish_id, to_dish_id)`, `clear_cart(cart_version, confirm_clear)`, `update_cart_constraints(cart_version, confirm_change, constraints)`, `decline_order_preview(confirmation_id)`, and `get_profile()`. The profile tool returns only city, diet, allergens, and budget. Tools operate on the bearer token's owner and accept no user ID override.
+
+Display the preview before requesting approval. Use the confirmation ID for the approved cart. For a total above ₹2,000, display the total again and wait for a new explicit user approval before passing the challenge ID with the original confirmation ID.

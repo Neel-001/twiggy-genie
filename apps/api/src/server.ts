@@ -5,6 +5,7 @@ import { identityRouter } from "./auth/routes.ts";
 import { commerceRouter } from "./commerce/routes.ts";
 import { loadRuntimeConfig } from "./config.ts";
 import { createDatabase } from "./db.ts";
+import { mcpHttpHandler } from "./mcp/http.ts";
 
 class StartupError extends Error {}
 
@@ -28,6 +29,7 @@ export async function startServer(env: NodeJS.ProcessEnv = process.env) {
         commerceRouter(db, config),
       ),
       trustedProxies: config.trustedProxies,
+      mcpHandler: mcpHttpHandler(db, config.origins),
     });
     await db.$queryRaw`SELECT 1`;
     const server = listener.listen(config.app.port, config.app.host);
