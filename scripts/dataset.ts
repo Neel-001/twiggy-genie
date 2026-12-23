@@ -9,7 +9,11 @@ import {
 } from "@twiggy/contracts";
 
 const rating = z.number().min(0).max(5);
-const catalogueName = z.string().trim().min(1).max(200);
+const catalogueName = z
+  .string()
+  .min(1)
+  .max(200)
+  .refine((value) => value.trim().length > 0);
 const restaurantId = z.string().regex(/^R\d{3}$/);
 
 const restaurantsSchema = z
@@ -80,7 +84,11 @@ const intentsSchema = z
     z.strictObject({
       id: z.number().int().min(1).max(40),
       profile: evalProfileSchema.partial({ budget: true }),
-      text: z.string().trim().min(1).max(2000),
+      text: z
+        .string()
+        .min(1)
+        .max(2000)
+        .refine((value) => value.trim().length > 0),
       expect: expectationSchema,
     }),
   )

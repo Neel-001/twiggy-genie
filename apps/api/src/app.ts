@@ -5,9 +5,11 @@ import { fileURLToPath } from "node:url";
 import express, {
   type ErrorRequestHandler,
   type RequestHandler,
+  type Router,
 } from "express";
 import helmet from "helmet";
 import type { AppConfig } from "./config.ts";
+import { HttpError } from "./http-error.ts";
 
 const defaultWebDist = fileURLToPath(
   new URL("../../web/dist/", import.meta.url),
@@ -55,7 +57,17 @@ const bodyErrors = {
 
 export function createApp(
   config: AppConfig,
-  { webDist = defaultWebDist, log }: { webDist?: string; log?: Logger } = {},
+  {
+    webDist = defaultWebDist,
+    log,
+    apiRoutes,
+    trustedProxies,
+  }: {
+    webDist?: string;
+    log?: Logger;
+    apiRoutes?: Router;
+    trustedProxies?: readonly string[];
+  } = {},
 ) {
   const app = express();
   const writeLog =
@@ -65,6 +77,7 @@ export function createApp(
       : (event) => console.log(JSON.stringify(event)));
 
   app.disable("x-powered-by");
+  if (trustedProxies?.length) app.set("trust proxy", [...trustedProxies]);
   app.use((_request, response, next) => {
     const requestId = randomUUID();
     const started = performance.now();
@@ -94,6 +107,7 @@ export function createApp(
 
   const api = express.Router();
   api.use(express.json({ limit: "32kb", inflate: false }));
+  if (apiRoutes) api.use(apiRoutes);
   app.use("/api", api, notFound);
   app.use("/mcp", notFound);
 
@@ -133,6 +147,13 @@ export function createApp(
   ) => {
     if (response.headersSent) {
       next(new Error("Response interrupted"));
+      return;
+    }
+
+    if (error instanceof HttpError) {
+      response
+        .status(error.status)
+        .json({ error: { code: error.code, message: error.message } });
       return;
     }
 

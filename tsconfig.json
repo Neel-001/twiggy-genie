@@ -12,6 +12,13 @@
     "jsx": "react-jsx",
     "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
-  "include": ["apps", "packages", "scripts", "tests"],
+  "include": [
+    "apps",
+    "packages",
+    "scripts",
+    "tests",
+    "prisma",
+    "prisma.config.ts"
+  ],
   "exclude": ["node_modules", "**/dist"]
 }

@@ -1,5 +1,4 @@
 import process from "node:process";
+import { runServer } from "../apps/api/dist/server.js";
 
-import { startServer } from "../apps/api/dist/server.js";
-
-startServer({ ...process.env, NODE_ENV: "production" });
+await runServer({ ...process.env, NODE_ENV: "production" });

@@ -1,8 +1,8 @@
 # Build status
 
-**Current checkpoint:** Part 1, project scaffold, brief verification, and data inspection.
+**Current checkpoint:** Part 2 complete, database, seeding, authentication, and profiles.
 
-**Next authorized by NEXT:** Part 2, database, seeding, auth, and profiles.
+**Next authorized by NEXT:** Part 3, commerce API, cart, guardrails, and simulator.
 
 **Date:** 23 December 2026 IST.
 
@@ -27,3 +27,23 @@
 - Part 1 requires no PostgreSQL, bearer credentials, or AI provider. A local database server was unavailable during inspection and Docker's daemon was stopped. Part 2 should establish local PostgreSQL and a separate test database.
 - Implementation files are under `apps/`, `packages/contracts/`, `scripts/`, `tests/`, and `data/README.md`. Keep raw descriptions out of model context and use the shared contract types as routes are added.
 - Compatibility references checked during setup. [Express 5 migration guide](https://expressjs.com/en/guide/migrating-5/), [Vite guide](https://vite.dev/guide/), [Node 24 CLI](https://nodejs.org/docs/latest-v24.x/api/cli.html), [Zod API](https://zod.dev/api).
+
+## Part 2 acceptance evidence
+
+| Gate                    | Evidence                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database and migrations | Local PostgreSQL 17.9 via Docker Compose. Prisma 7.10.1 migration applied to the development and dedicated test databases. Tables, foreign keys, indexes, and SQL check constraints are in `prisma/`.                                                                                                                                                                                    |
+| Repeatable seed         | `npm run db:seed` succeeded twice with 120 restaurants and 3,000 dishes each time. The integration test checked all persisted catalogue fields against the fixture and verified existing users and carts survived both seeds.                                                                                                                                                            |
+| Authentication          | Signup, normalized login, duplicate handling, password hashing, session expiry, logout revocation, Secure production cookies, cookie-origin checks, and the login limiter passed integration tests.                                                                                                                                                                                      |
+| Evaluator and isolation | `POST /api/eval/token` returned only a bearer token. All four diets and seven allergens were accepted. Five sessions, including two equivalent profiles, had separate users and empty carts. Expired, malformed, and wrong-kind tokens failed. Attempts to select a foreign profile or create a confirmation for another user's cart were rejected or scoped to the authenticated owner. |
+| Profile safety          | Concurrent writes serialized. Diet, allergen, budget, and location changes advanced cart and consent versions, invalidated previews, and recorded violations for existing cart lines. A display-name-only edit preserved the pending preview and budget.                                                                                                                                 |
+| Test database guard     | `npm run db:migrate:test` and `npm run test:db` require a dedicated loopback database. Integration tests check the actual database name and clean up only rows created by the suite.                                                                                                                                                                                                     |
+| Toolchain and runtime   | `npm ci`, `npm audit --audit-level=high`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`, `npm test` (7/7), and `npm run test:db` (9/9) passed. Local `npm start` and `npm run dev` both issued real evaluator tokens and accepted them on `GET /api/profile`.                                                                                             |
+
+### Part 2 decisions and issues
+
+- Kept Prisma 7.10.1 for its tested generator and migration workflow. Overrode two vulnerable development CLI dependencies with patched versions. The final npm audit reported zero known vulnerabilities.
+- Browser sessions last seven days and evaluator bearer tokens two hours. Both persist only digests. Token issuance adds no evaluator-only secret, and verification scopes access to the authenticated owner. The MCP transport is scheduled for Part 4.
+- The initial lint check flagged the startup error wrapper for discarding its cause. The final wrapper preserves the cause internally and emits a sanitized operator message. Local database credentials live in ignored `.env`; the public example contains placeholders.
+- PostgreSQL rows model checkout and audit state. Cart mutations, order transitions, and confirmation consumption are implemented in Part 3. Future commerce writes should coordinate on the same owner lock as profile updates.
+- Version references checked for the implementation. [Prisma v7 client setup](https://www.prisma.io/docs/orm/v7/prisma-client/setup-and-configuration/introduction), [Prisma v7 config reference](https://www.prisma.io/docs/orm/v7/reference/prisma-config-reference), [Node 24 crypto](https://nodejs.org/docs/latest-v24.x/api/crypto.html).
