@@ -10,7 +10,8 @@ Twiggy Genie is an India AI Open Round 2 project for simulated food ordering thr
 | M1 Auth, profiles, isolated evaluator users              | API verified locally with PostgreSQL                            |
 | M2 Commerce and order simulator, M5 server guardrails    | REST API verified locally with PostgreSQL                       |
 | M3 Remote MCP                                            | Verified locally with the official SDK client and MCP Inspector |
-| M4 Agent and web app, G1 streaming and G3 tracking       | Planned for Parts 5–6                                           |
+| M4 Genie agent and G1 tool-event streaming               | Backend verified locally with Gemini and MCP                    |
+| M4 web app and G3 live tracking                          | Planned for Part 6                                              |
 | M6 End-to-end evaluations                                | Planned for Part 7                                              |
 | G2 Preference memory and bonus features                  | Planned for Part 8                                              |
 | Public application deployment                            | Planned for Part 9                                              |
@@ -164,3 +165,11 @@ The official SDK integration tests run with `npm run test:db` after migrating th
 Supporting tools include `update_cart_item(dish_id, quantity)`, `remove_from_cart(dish_id)`, `swap_cart_item(from_dish_id, to_dish_id)`, `clear_cart(cart_version, confirm_clear)`, `update_cart_constraints(cart_version, confirm_change, constraints)`, `decline_order_preview(confirmation_id)`, and `get_profile()`. The profile tool returns only city, diet, allergens, and budget. Tools operate on the bearer token's owner and accept no user ID override.
 
 Display the preview before requesting approval. Use the confirmation ID for the approved cart. For a total above ₹2,000, display the total again and wait for a new explicit user approval before passing the challenge ID with the original confirmation ID.
+
+## Genie chat API
+
+Set `GOOGLE_GENERATIVE_AI_API_KEY` in the ignored root `.env` to a key from Google AI Studio. The server defaults to `GENIE_MODEL=gemini-3.5-flash-lite`. Auth, commerce, and MCP work independently of the model key. Exact approval turns use no model calls. Model-assisted turns use at most three model steps with up to 384 output tokens per step and zero automatic provider retries. [Google AI Studio API keys](https://aistudio.google.com/apikey)
+
+`POST /api/genie/chat` accepts an authenticated browser session with a trusted Origin or a valid bearer token. A chat message includes `request_id` (a client-generated UUID) and `message`. Include the returned `conversation_id` on subsequent turns. An approval action instead includes `request_id`, `conversation_id`, `decision` (`approve` or `decline`), and the current `approval_id` from the stream. Reuse the same request and request ID to replay a completed response without repeating actions.
+
+The response uses `text/event-stream` with JSON data containing a `type`. Listen for `conversation`, live `tool` events, structured `cart`, `options`, `preview`, `approval`, or `order` events, and a grounded `text_delta` after persistence. `usage` reports aggregated model tokens when available. `error` provides a safe code and message, and `done` carries the turn state. `GET /api/genie/conversations/:id` returns the caller’s conversation and recent turns.

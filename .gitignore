@@ -12,3 +12,11 @@ coverage/
 /data/twiggy_genie_v1/
 /Twiggy_Genie_Master_Build_Prompt.md
 /apps/api/src/generated/
+
+# Local work products and test runner artifacts
+/.local/
+/artifacts/
+/data/local/
+/playwright-report/
+/test-results/
+__pycache__/

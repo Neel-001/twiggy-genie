@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./commerce": "./src/commerce.ts",
-    "./mcp": "./src/mcp.ts"
+    "./mcp": "./src/mcp.ts",
+    "./genie": "./src/genie.ts"
   },
   "dependencies": {
     "zod": "4.6.7"

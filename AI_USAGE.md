@@ -17,3 +17,7 @@ OpenAI Codex implemented the commerce REST API, shared catalogue and cart guardr
 ## Part 4 · 23 December 2026 IST
 
 OpenAI Codex implemented the authenticated stateless MCP adapter and typed tool registry on the official TypeScript SDK. Codex verified the local endpoint with the SDK client, HTTP protocol checks, and MCP Inspector against the dedicated PostgreSQL test database. No LLM calls or competition intent evaluations occurred in this part.
+
+## Part 5 · 23 December 2026 IST
+
+OpenAI Codex implemented and tested Genie chat, authenticated MCP orchestration, conversation persistence, and the explicit approval flow. Gemini 3.5 Flash-Lite handled two live model-assisted smoke turns using the official catalogue and MCP endpoint. Automated regressions used a deterministic model double with real HTTP, MCP, and PostgreSQL. The competition intent suite is scheduled for Part 7.

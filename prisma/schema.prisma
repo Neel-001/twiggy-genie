@@ -61,16 +61,17 @@ enum OrderStatus {
 }
 
 model User {
-  id           String       @id @default(uuid()) @db.Uuid
-  kind         UserKind
-  email        String?      @unique @db.VarChar(254)
-  passwordHash String?
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  profile      Profile?
-  sessions     Session[]
-  cart         Cart?
-  orders       Order[]
+  id            String              @id @default(uuid()) @db.Uuid
+  kind          UserKind
+  email         String?             @unique @db.VarChar(254)
+  passwordHash  String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  profile       Profile?
+  sessions      Session[]
+  cart          Cart?
+  orders        Order[]
+  conversations GenieConversation[]
 }
 
 model Profile {
@@ -230,4 +231,56 @@ model OrderStatusEvent {
 
   @@unique([orderId, status])
   @@index([orderId, occurredAt])
+}
+
+enum GenieState {
+  BROWSING
+  CART_READY
+  AWAITING_CONFIRMATION
+  AWAITING_HIGH_VALUE_CONFIRMATION
+  AWAITING_CART_CHANGE
+  AWAITING_CANCELLATION
+  ORDERED
+}
+
+enum GenieTurnStatus {
+  RUNNING
+  DONE
+  FAILED
+}
+
+model GenieConversation {
+  id              String      @id @default(uuid()) @db.Uuid
+  userId          String      @db.Uuid
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  state           GenieState  @default(BROWSING)
+  pending         Json?
+  constraints     Json        @default("{}")
+  lastOrderId     String?     @db.Uuid
+  activeRequestId String?     @db.Uuid
+  leaseUntil      DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  turns           GenieTurn[]
+
+  @@unique([id, userId])
+  @@index([userId, leaseUntil])
+  @@index([userId, updatedAt])
+}
+
+model GenieTurn {
+  userId             String            @db.Uuid
+  requestId          String            @db.Uuid
+  conversationId     String            @db.Uuid
+  conversation       GenieConversation @relation(fields: [conversationId, userId], references: [id, userId], onDelete: Cascade)
+  requestFingerprint String            @db.Char(64)
+  userText           String
+  assistantText      String?
+  events             Json              @default("[]")
+  status             GenieTurnStatus   @default(RUNNING)
+  createdAt          DateTime          @default(now())
+  completedAt        DateTime?
+
+  @@id([userId, requestId])
+  @@index([conversationId, createdAt])
 }

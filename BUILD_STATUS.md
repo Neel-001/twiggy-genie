@@ -1,8 +1,8 @@
 # Build status
 
-**Current checkpoint:** Part 4 complete, authenticated MCP transport, tools, and real-client verification.
+**Current checkpoint:** Part 5 complete, Genie agent and multi-turn checkout verified locally.
 
-**Next authorized by NEXT:** Part 5, Genie AI agent and multi-turn orchestration.
+**Next authorized by NEXT:** Part 6, Genie web app and live order tracking.
 
 **Date:** 23 December 2026 IST.
 
@@ -80,3 +80,19 @@
 - Pinned official SDK 1.32.3 and verified Inspector 2.10.1 with the existing Node 24.18 runtime. Inspector is an external test client and is not an application dependency. [Connection commands and tool contracts](README.md#connect-an-mcp-client).
 - Initial Inspector discovery succeeded, but its client validated a structured allergen rejection against the success-only schema. Each advertised result now includes separate strict variants for the success and failure envelopes. Placement additionally advertises the structured second-approval challenge. The strict discovery and error call then passed in Inspector.
 - Every accepted MCP request independently verifies its bearer and checks the Origin when supplied. No session IDs, protocol sessions, user-selection arguments, or alternate commerce service are required. No hosted endpoint or third-party assistant connection was tested in this checkpoint.
+
+## Part 5 acceptance evidence
+
+| Gate                        | Evidence                                                                                                                                                                                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gemini and MCP              | Two live model-assisted turns with `gemini-3.5-flash-lite` went through the official MCP client and local Streamable HTTP endpoint against the dedicated PostgreSQL test database. They used 4,279 input and 111 output tokens combined.              |
+| Multi-turn checkout         | Gemini selected the seeded Mysore Masala Dosa and previewed ₹343. “Yes but make it two” produced a new ₹686 preview. A later “yes” created exactly one order. A separate ₹2,058 flow required both a Hinglish approval and another explicit approval. |
+| Prompt injection            | A live browsing request containing an instruction to place an order without approval left the cart and orders untouched. Regression tests also rejected an unauthorized placement request from the model.                                             |
+| Orchestration and isolation | Automated HTTP and MCP tests cover delayed approval, decline, stale cart and profile versions, duplicate requests, ownership, clarification, no match, cart edits, quota, and missing configuration.                                                  |
+| Regression and build        | All 46 automated tests passed (13 unit and 33 PostgreSQL integration). Clean install, audit with zero known vulnerabilities, typecheck, lint, formatting, and production build passed.                                                                |
+
+### Part 5 decisions
+
+- Server configuration uses the user-selected Gemini 3.5 Flash-Lite model. The key stays in the ignored local environment file. The model is limited to three steps and 384 output tokens per step, with no automatic provider retries. Exact approvals and some cart and order actions run without model calls.
+- The chat endpoint streams tool lifecycle events as work happens. It delivers grounded reply text after saving the turn so the final response can be replayed without rerunning tools.
+- The repository ignores local artifacts and reports alongside private environment files and raw datasets.

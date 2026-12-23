@@ -1,18 +1,27 @@
 import { once } from "node:events";
+import type { LanguageModel } from "ai";
+import { MCP_PATH } from "@twiggy/contracts";
 import { Router } from "express";
 import { createApp } from "./app.ts";
 import { identityRouter } from "./auth/routes.ts";
 import { commerceRouter } from "./commerce/routes.ts";
 import { loadRuntimeConfig } from "./config.ts";
 import { createDatabase } from "./db.ts";
+import { loadGenieModel } from "./genie/model.ts";
+import { genieRouter } from "./genie/routes.ts";
 import { mcpHttpHandler } from "./mcp/http.ts";
 
 class StartupError extends Error {}
 
-export async function startServer(env: NodeJS.ProcessEnv = process.env) {
+export async function startServer(
+  env: NodeJS.ProcessEnv = process.env,
+  { genieModel }: { genieModel?: LanguageModel } = {},
+) {
+  let model: LanguageModel | undefined;
   let config: ReturnType<typeof loadRuntimeConfig>;
   try {
     config = loadRuntimeConfig(env);
+    model = genieModel ?? loadGenieModel(env);
   } catch (error) {
     // Runtime config errors name the invalid setting without exposing its value.
     throw new StartupError(
@@ -23,10 +32,24 @@ export async function startServer(env: NodeJS.ProcessEnv = process.env) {
 
   const db = createDatabase(config.databaseUrl);
   try {
+    const mcpUrl = () => {
+      const address = server.address();
+      if (!address || typeof address === "string")
+        throw new Error("Twiggy listener is unavailable");
+      const ip =
+        address.address === "0.0.0.0"
+          ? "127.0.0.1"
+          : address.address === "::"
+            ? "::1"
+            : address.address;
+      const host = ip.includes(":") ? `[${ip}]` : ip;
+      return new URL(`http://${host}:${address.port}${MCP_PATH}`);
+    };
     const listener = createApp(config.app, {
       apiRoutes: Router().use(
         identityRouter(db, config),
         commerceRouter(db, config),
+        genieRouter(db, { ...config, model, mcpUrl }),
       ),
       trustedProxies: config.trustedProxies,
       mcpHandler: mcpHttpHandler(db, config.origins),
