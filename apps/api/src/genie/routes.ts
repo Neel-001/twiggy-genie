@@ -13,6 +13,7 @@ import { runGenie } from "./run.ts";
 import {
   beginTurn,
   finishTurn,
+  listConversations,
   readConversation,
   turnTimeout,
   type GenieEvent,
@@ -61,7 +62,19 @@ export function genieRouter(
   },
 ) {
   const router = Router();
-  router.use("/genie", ownerRouteOrigin(config.origins));
+  router.use(
+    "/genie",
+    ownerRouteOrigin(config.origins),
+    (_request, response, next) => {
+      response.setHeader("Cache-Control", "no-store");
+      next();
+    },
+  );
+
+  router.get("/genie/conversations", async (request, response) => {
+    const { userId } = await authenticateApiRequest(db, request, config.secure);
+    response.json(await listConversations(db, userId));
+  });
 
   router.get("/genie/conversations/:id", async (request, response) => {
     const { userId } = await authenticateApiRequest(db, request, config.secure);

@@ -171,12 +171,13 @@ export async function searchRestaurants(
   db: Database,
   userId: string,
   filters: SearchFilters,
+  includeClosed = false,
 ) {
   const { profile, constraints } = await searchContext(db, userId, filters);
   const restaurants = await db.restaurant.findMany({
     where: {
       city: profile.city,
-      isOpen: true,
+      ...(!includeClosed && { isOpen: true }),
       rating: { gte: filters.min_rating ?? 0 },
     },
     select: { ...restaurantSelect, dishes: { select: dishSelect } },
@@ -189,13 +190,18 @@ export async function searchRestaurants(
         profile,
         constraints,
         filters,
-        false,
+        includeClosed && !restaurant.isOpen,
+      ).filter(
+        (candidate) =>
+          candidate.eligible ||
+          candidate.reasons.every((reason) => reason === "RESTAURANT_CLOSED"),
       );
       const best = matching[0];
       return best ? [{ restaurant, matching, best }] : [];
     });
   matches.sort(
     (first, second) =>
+      Number(second.restaurant.isOpen) - Number(first.restaurant.isOpen) ||
       second.best.quality - first.best.quality ||
       second.restaurant.rating - first.restaurant.rating ||
       compareCandidates(first.best, second.best) ||

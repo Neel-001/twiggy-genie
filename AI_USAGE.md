@@ -21,3 +21,7 @@ OpenAI Codex implemented the authenticated stateless MCP adapter and typed tool 
 ## Part 5 · 23 December 2026 IST
 
 OpenAI Codex implemented and tested Genie chat, authenticated MCP orchestration, conversation persistence, and the explicit approval flow. Gemini 3.5 Flash-Lite handled two live model-assisted smoke turns using the official catalogue and MCP endpoint. Automated regressions used a deterministic model double with real HTTP, MCP, and PostgreSQL. The competition intent suite is scheduled for Part 7.
+
+## Part 6 · 23 December 2026 IST
+
+OpenAI Codex implemented the responsive Genie workspace, account and profile flows, catalogue, cart, checkout UI, and authenticated order tracking. Codex verified the flows in real desktop and fresh mobile Chrome contexts. Gemini 3.5 Flash-Lite handled the live ordering turn through MCP. OpenAI image generation produced the labeled illustrative dosa photograph used in the web interface. No competition intent evaluations were performed in this part.

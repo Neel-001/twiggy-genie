@@ -83,7 +83,7 @@ export const swapItemSchema = z
     to_dish_id: dishIdSchema,
   })
   .refine((value) => value.from_dish_id !== value.to_dish_id);
-const cartVersionSchema = z.number().int().min(1).max(2147483647);
+export const cartVersionSchema = z.number().int().min(1).max(2147483647);
 export const clearCartSchema = z.strictObject({
   confirm_clear: z.literal(true),
   cart_version: cartVersionSchema,

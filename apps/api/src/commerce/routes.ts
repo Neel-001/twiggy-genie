@@ -1,5 +1,7 @@
+import { once } from "node:events";
 import {
   addItemSchema,
+  cartVersionSchema,
   clearCartSchema,
   declineSchema,
   dishIdSchema,
@@ -13,6 +15,7 @@ import {
   swapItemSchema,
 } from "@twiggy/contracts/commerce";
 import { Router, type Request, type RequestHandler } from "express";
+import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { authenticateApiRequest } from "../auth/sessions.ts";
 import type { Database } from "../db.ts";
@@ -22,10 +25,12 @@ import {
   parseInput,
   requireOrigin,
 } from "../http-input.ts";
+import { HttpError } from "../http-error.ts";
 import { editCart, viewCart } from "./cart.ts";
 import {
   cancelOrder,
   declinePreview,
+  listOrders,
   placeOrder,
   previewOrder,
   trackOrder,
@@ -37,6 +42,7 @@ export function commerceRouter(
   options: { origins: readonly string[]; secure: boolean },
 ) {
   const router = Router();
+  const orderStreams = new Map<string, number>();
   type Action = (
     userId: string,
     request: Request,
@@ -50,6 +56,7 @@ export function commerceRouter(
         request,
         options.secure,
       );
+      response.setHeader("Cache-Control", "no-store");
       await action(userId, request, response);
     };
   }
@@ -73,12 +80,12 @@ export function commerceRouter(
     "/restaurants/search",
     jsonRequired,
     owned(async (userId, request, response) => {
+      const { include_closed, ...filters } = parseInput(
+        searchSchema.safeExtend({ include_closed: z.boolean().default(false) }),
+        request.body,
+      );
       response.json(
-        await searchRestaurants(
-          db,
-          userId,
-          parseInput(searchSchema, request.body),
-        ),
+        await searchRestaurants(db, userId, filters, include_closed),
       );
     }),
   );
@@ -143,9 +150,17 @@ export function commerceRouter(
     jsonRequired,
     owned(async (userId, request, response) => {
       const dishId = parseInput(dishIdSchema, request.params.dish_id);
-      const { quantity } = parseInput(setItemSchema, request.body);
+      const { quantity, cart_version } = parseInput(
+        setItemSchema.extend({ cart_version: cartVersionSchema.optional() }),
+        request.body,
+      );
       response.json(
-        await editCart(db, userId, { kind: "set", dishId, quantity }),
+        await editCart(db, userId, {
+          kind: "set",
+          dishId,
+          quantity,
+          version: cart_version,
+        }),
       );
     }),
   );
@@ -154,7 +169,36 @@ export function commerceRouter(
     "/cart/items/:dish_id",
     owned(async (userId, request, response) => {
       const dishId = parseInput(dishIdSchema, request.params.dish_id);
-      response.json(await editCart(db, userId, { kind: "remove", dishId }));
+      const version = parseInput(
+        z
+          .string()
+          .regex(/^\d{1,10}$/)
+          .transform(Number)
+          .pipe(cartVersionSchema)
+          .optional(),
+        request.query.cart_version,
+      );
+      response.json(
+        await editCart(db, userId, { kind: "remove", dishId, version }),
+      );
+    }),
+  );
+
+  router.post(
+    "/cart/switch",
+    jsonRequired,
+    owned(async (userId, request, response) => {
+      const { dish_id, cart_version } = parseInput(
+        clearCartSchema.extend({ dish_id: dishIdSchema }),
+        request.body,
+      );
+      response.json(
+        await editCart(db, userId, {
+          kind: "switch",
+          dishId: dish_id,
+          version: cart_version,
+        }),
+      );
     }),
   );
 
@@ -248,6 +292,88 @@ export function commerceRouter(
         return;
       }
       response.status(201).json(result.order);
+    }),
+  );
+
+  router.get(
+    "/orders",
+    owned(async (userId, request, response) => {
+      const page =
+        parseInput(
+          z
+            .string()
+            .regex(/^\d{1,3}$/)
+            .transform(Number)
+            .pipe(z.number().int().min(1).max(999))
+            .optional(),
+          request.query.page,
+        ) ?? 1;
+      response.json(await listOrders(db, userId, page));
+    }),
+  );
+
+  router.get(
+    "/orders/events",
+    owned(async (userId, request, response) => {
+      // Bound the number and lifetime of owner-scoped streams. A reconnect receives a complete snapshot.
+      const count = orderStreams.get(userId) ?? 0;
+      if (count >= 4)
+        throw new HttpError(
+          429,
+          "TOO_MANY_STREAMS",
+          "Close another order tracking tab and retry",
+        );
+      orderStreams.set(userId, count + 1);
+      const abort = new AbortController();
+      const onClose = () => abort.abort();
+      response.once("close", onClose);
+      if (response.destroyed) abort.abort();
+      try {
+        response.set({
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-store, no-transform",
+          "X-Accel-Buffering": "no",
+        });
+        response.flushHeaders();
+        response.write("retry: 2500\n\n");
+        let previous = "";
+        const deadline = Date.now() + 30_000;
+        while (!abort.signal.aborted && Date.now() < deadline) {
+          await authenticateApiRequest(db, request, options.secure);
+          const snapshot = JSON.stringify(await listOrders(db, userId, 1));
+          if (abort.signal.aborted) break;
+          const frame =
+            snapshot === previous
+              ? ": heartbeat\n\n"
+              : `event: orders\ndata: ${snapshot}\n\n`;
+          if (!response.write(frame)) {
+            await once(response, "drain", {
+              signal: AbortSignal.any([
+                abort.signal,
+                AbortSignal.timeout(5000),
+              ]),
+            });
+          }
+          previous = snapshot;
+          await delay(2_500, undefined, { signal: abort.signal });
+        }
+      } catch (error) {
+        if (!abort.signal.aborted && !response.destroyed) {
+          const code =
+            error instanceof HttpError && error.status === 401
+              ? "UNAUTHENTICATED"
+              : "TRACKING_UNAVAILABLE";
+          response.write(
+            `event: tracking_error\ndata: ${JSON.stringify({ code })}\n\n`,
+          );
+        }
+      } finally {
+        response.removeListener("close", onClose);
+        const remaining = (orderStreams.get(userId) ?? 1) - 1;
+        if (remaining > 0) orderStreams.set(userId, remaining);
+        else orderStreams.delete(userId);
+        if (!response.destroyed) response.end();
+      }
     }),
   );
 

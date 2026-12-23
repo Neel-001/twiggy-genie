@@ -271,6 +271,31 @@ test("Genie uses actual authenticated MCP tools, then waits for a new approval t
   assert.equal(history.status, 200);
   const view = await history.json();
   assert.equal(view.turns.length, 2);
+  assert.equal(view.approval, null);
+  const list = await request(
+    base,
+    "/genie/conversations",
+    first.headers,
+    undefined,
+    "GET",
+  );
+  assert.equal(list.status, 200);
+  const { conversations } = await list.json();
+  assert.equal(conversations.length, 1);
+  assert.equal(conversations[0].id, drafted.id);
+  const unknown = await user(base);
+  assert.deepEqual(
+    await (
+      await request(
+        base,
+        "/genie/conversations",
+        unknown.headers,
+        undefined,
+        "GET",
+      )
+    ).json(),
+    { conversations: [] },
+  );
   assert.ok(!JSON.stringify(view).includes("confirmation_id"));
 });
 

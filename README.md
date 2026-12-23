@@ -7,16 +7,16 @@ Twiggy Genie is an India AI Open Round 2 project for simulated food ordering thr
 | Feature                                                  | Status                                                          |
 | -------------------------------------------------------- | --------------------------------------------------------------- |
 | Express API, React workspace, health, fixture validation | Part 1 verified locally                                         |
-| M1 Auth, profiles, isolated evaluator users              | API verified locally with PostgreSQL                            |
+| M1 Auth, profiles, isolated evaluator users              | Browser and API verified locally with PostgreSQL                |
 | M2 Commerce and order simulator, M5 server guardrails    | REST API verified locally with PostgreSQL                       |
 | M3 Remote MCP                                            | Verified locally with the official SDK client and MCP Inspector |
 | M4 Genie agent and G1 tool-event streaming               | Backend verified locally with Gemini and MCP                    |
-| M4 web app and G3 live tracking                          | Planned for Part 6                                              |
+| M4 web app and G3 live tracking                          | Verified in desktop and mobile Chrome with real Gemini and MCP  |
 | M6 End-to-end evaluations                                | Planned for Part 7                                              |
 | G2 Preference memory and bonus features                  | Planned for Part 8                                              |
 | Public application deployment                            | Planned for Part 9                                              |
 
-The API supports local signup with a test-only email and password. The browser account flow and measured intent evaluations are scheduled for later parts. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
+For a fresh local test login, open the Vite site in a private window and use **Create an account** with a synthetic email, test address, and a password of at least 12 characters. No email verification is required locally. Measured competition intent evaluations are scheduled for Part 7. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
 
 ## Local setup
 
@@ -90,23 +90,26 @@ The guard requires a numeric loopback address, the exact test database name and 
 
 Use the bearer token above or an authenticated browser session. Cookie-based writes require the trusted browser `Origin`. All money on the wire is in rupees, with integer paise used for calculations and storage.
 
-| Method and path                             | Body or behavior                                                                                                                                                                         |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/restaurants/search`              | Optional search filters. Returns paginated restaurants and up to three matching dishes per restaurant.                                                                                   |
-| `GET /api/restaurants/:restaurant_id/menu`  | Default eligible menu page using the profile and cart constraints.                                                                                                                       |
-| `POST /api/restaurants/:restaurant_id/menu` | Search filters plus optional `include_ineligible: true`. Ineligible dishes include reason codes.                                                                                         |
-| `GET /api/cart`                             | Own cart, active constraints, item quantities, total, remaining budget, ETA and compatibility issues.                                                                                    |
-| `POST /api/cart/items`                      | `dish_id`, optional `quantity` (default 1), and optional `constraints`. Adds to the current quantity.                                                                                    |
-| `PATCH /api/cart/items/:dish_id`            | `quantity` sets the exact count.                                                                                                                                                         |
-| `DELETE /api/cart/items/:dish_id`           | Removes the line.                                                                                                                                                                        |
-| `POST /api/cart/swap`                       | `from_dish_id` and `to_dish_id`. Transfers the original quantity within the same restaurant.                                                                                             |
-| `PUT /api/cart/constraints`                 | `cart_version`, `confirm_change: true`, and the full replacement `constraints` for budget, price, ETA and spice. Existing dietary narrowing and added allergen exclusions carry forward. |
-| `DELETE /api/cart`                          | `cart_version` and `confirm_clear: true`. Explicitly clears all items and request constraints.                                                                                           |
-| `POST /api/cart/preview`                    | Returns validated items, total, ETA, `confirmation_id`, `expires_at`, and the high-value flag.                                                                                           |
-| `POST /api/cart/preview/decline`            | `confirmation_id`. Invalidates the preview and its challenge, if any.                                                                                                                    |
-| `POST /api/orders`                          | `confirmation_id`. Provide `high_value_confirmation_id` on the second approval for totals above ₹2,000.                                                                                  |
-| `GET /api/orders/:order_id`                 | Own simulated order, immutable item snapshot, status, timeline, and cancellation eligibility.                                                                                            |
-| `POST /api/orders/:order_id/cancel`         | Cancel before `OUT_FOR_DELIVERY`. A repeated cancellation returns the cancelled order.                                                                                                   |
+| Method and path                             | Body or behavior                                                                                                                                                                                |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/restaurants/search`              | Optional search filters. Returns paginated restaurants and up to three matching dishes per restaurant. Set `include_closed: true` to browse closed matches, which stay ineligible for ordering. |
+| `GET /api/restaurants/:restaurant_id/menu`  | Default eligible menu page using the profile and cart constraints.                                                                                                                              |
+| `POST /api/restaurants/:restaurant_id/menu` | Search filters plus optional `include_ineligible: true`. Ineligible dishes include reason codes.                                                                                                |
+| `GET /api/cart`                             | Own cart, active constraints, item quantities, total, remaining budget, ETA and compatibility issues.                                                                                           |
+| `POST /api/cart/items`                      | `dish_id`, optional `quantity` (default 1), and optional `constraints`. Adds to the current quantity.                                                                                           |
+| `PATCH /api/cart/items/:dish_id`            | Exact `quantity`, with optional `cart_version` for a version-checked edit.                                                                                                                      |
+| `DELETE /api/cart/items/:dish_id`           | Removes a line. An optional `cart_version` query parameter rejects stale edits.                                                                                                                 |
+| `POST /api/cart/switch`                     | Atomically replaces the cart with one dish. Requires `dish_id`, `cart_version`, and `confirm_clear: true`. The original cart survives a rejected replacement.                                   |
+| `POST /api/cart/swap`                       | `from_dish_id` and `to_dish_id`. Transfers the original quantity within the same restaurant.                                                                                                    |
+| `PUT /api/cart/constraints`                 | `cart_version`, `confirm_change: true`, and the full replacement `constraints` for budget, price, ETA and spice. Existing dietary narrowing and added allergen exclusions carry forward.        |
+| `DELETE /api/cart`                          | `cart_version` and `confirm_clear: true`. Explicitly clears all items and request constraints.                                                                                                  |
+| `POST /api/cart/preview`                    | Returns validated items, total, ETA, `confirmation_id`, `expires_at`, and the high-value flag.                                                                                                  |
+| `POST /api/cart/preview/decline`            | `confirmation_id`. Invalidates the preview and its challenge, if any.                                                                                                                           |
+| `POST /api/orders`                          | `confirmation_id`. Provide `high_value_confirmation_id` on the second approval for totals above ₹2,000.                                                                                         |
+| `GET /api/orders`                           | Returns an owner-scoped history page of up to 15 orders. Optional `page` starts at 1.                                                                                                           |
+| `GET /api/orders/events`                    | Returns current order snapshots over authenticated SSE. Every connection starts with a complete first-page snapshot.                                                                            |
+| `GET /api/orders/:order_id`                 | Own simulated order, immutable item snapshot, status, timeline, and cancellation eligibility.                                                                                                   |
+| `POST /api/orders/:order_id/cancel`         | Cancel before `OUT_FOR_DELIVERY`. A repeated cancellation returns the cancelled order.                                                                                                          |
 
 Search supports `query`, `city`, `cuisine`, `min_rating` for restaurants, `min_dish_rating`, `quantity`, `page`, `limit` (at most 25), and the constraint fields `diet`, `exclude_allergens`, `max_price`, `max_total`, `max_total_exclusive`, `max_eta_minutes`, `spice_min`, and `spice_max`. Search applies all filters to the same dish and checks the candidate quantity against the active cap. Cart writes apply the cap to the entire cart. The profile budget remains a ceiling until an explicit profile update. Diet and listed allergen exclusions apply in code to reads and writes. Restaurant descriptions are excluded from API responses.
 
@@ -172,4 +175,12 @@ Set `GOOGLE_GENERATIVE_AI_API_KEY` in the ignored root `.env` to a key from Goog
 
 `POST /api/genie/chat` accepts an authenticated browser session with a trusted Origin or a valid bearer token. A chat message includes `request_id` (a client-generated UUID) and `message`. Include the returned `conversation_id` on subsequent turns. An approval action instead includes `request_id`, `conversation_id`, `decision` (`approve` or `decline`), and the current `approval_id` from the stream. Reuse the same request and request ID to replay a completed response without repeating actions.
 
-The response uses `text/event-stream` with JSON data containing a `type`. Listen for `conversation`, live `tool` events, structured `cart`, `options`, `preview`, `approval`, or `order` events, and a grounded `text_delta` after persistence. `usage` reports aggregated model tokens when available. `error` provides a safe code and message, and `done` carries the turn state. `GET /api/genie/conversations/:id` returns the caller’s conversation and recent turns.
+The response uses `text/event-stream` with JSON data containing a `type`. Listen for `conversation`, live `tool` events, structured `cart`, `options`, `preview`, `approval`, or `order` events, and a grounded `text_delta` after persistence. `usage` reports aggregated model tokens when available. `error` provides a safe code and message, and `done` carries the turn state. `GET /api/genie/conversations` lists the caller’s recent chats. `GET /api/genie/conversations/:id` returns the caller’s recent turns and any pending, scoped approval reference.
+
+## Using the web workspace
+
+Genie combines chat, recent conversations and a live cart. The cart refreshes after relevant MCP calls, direct edits and profile changes. While the page is visible it also checks for external edits. Explore opens filterable catalogue menus with separate preparation and estimated delivery times. Displayed allergen and diet metadata describes the competition catalogue. The food photography is illustrative.
+
+Select **Preview checkout** from the cart or ask Genie to order. Review the exact items, total and ETA, then confirm by chat or with the approval button. The server requires a second approval above ₹2,000. Refreshing a conversation restores the server’s current approval state. A changed cart requires a fresh preview.
+
+The Orders screen shows history and a live timeline. The browser reconnects to the owner-scoped stream and reads REST snapshots while the stream is unavailable. A live status card also appears in chat. Open **Connect MCP** for an endpoint and a command that creates a fresh evaluator token without displaying any existing credentials.

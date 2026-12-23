@@ -1,8 +1,8 @@
 # Build status
 
-**Current checkpoint:** Part 5 complete, Genie agent and multi-turn checkout verified locally.
+**Current checkpoint:** Part 6 complete, Genie web workspace and authenticated live tracking verified locally.
 
-**Next authorized by NEXT:** Part 6, Genie web app and live order tracking.
+**Next authorized by NEXT:** Part 7, competition evaluations and core verification.
 
 **Date:** 23 December 2026 IST.
 
@@ -96,3 +96,20 @@
 - Server configuration uses the user-selected Gemini 3.5 Flash-Lite model. The key stays in the ignored local environment file. The model is limited to three steps and 384 output tokens per step, with no automatic provider retries. Exact approvals and some cart and order actions run without model calls.
 - The chat endpoint streams tool lifecycle events as work happens. It delivers grounded reply text after saving the turn so the final response can be replayed without rerunning tools.
 - The repository ignores local artifacts and reports alongside private environment files and raw datasets.
+
+## Part 6 acceptance evidence
+
+| Gate                        | Evidence                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser account and profile | Fresh desktop signup, fresh mobile login, profile save, session expiry recovery, and secure logout passed in Chrome. Forms cover delivery details, all four diets, listed allergens, and the default budget.                                                                                                                                                              |
+| Real Genie and MCP          | One live Gemini 3.5 Flash-Lite ordering turn showed actual MCP tool results. The preview survived a browser reload. A real external MCP quantity change refreshed the cart and disabled the stale approval. Duplicate confirmation clicks placed one order.                                                                                                               |
+| Catalogue and live cart     | Browser tests exercised catalogue search, menus, and quantity changes. Automated tests verified closed catalogue browsing and rejection of stale versioned edits. Confirmed restaurant switching is atomic and keeps the old cart if the replacement fails.                                                                                                               |
+| Checkout and tracking       | The browser placed a ₹2,058 order only after the second approval. It observed live order progression and cancelled an eligible order. PostgreSQL tests verified the persisted five-step timeline, owner isolation, and a fresh snapshot on SSE reconnect.                                                                                                                 |
+| Responsive UI               | Chrome desktop at 1,440 × 900 and mobile at 390 × 844 passed. Verified keyboard activation of starter prompts, clean mobile width, collapsible cart, and MCP setup help. A compiled local HTTPS run at 320 px verified secure cookies, closed menus, atomic switching, and REST tracking fallback followed by SSE recovery. Browser captures are local ignored artifacts. |
+| Regression and build        | 49 tests passed (13 unit, 36 PostgreSQL integration). Typecheck, lint, formatting, and the production build passed.                                                                                                                                                                                                                                                       |
+
+### Part 6 decisions
+
+- Live tool events stream immediately. The assistant reply is streamed in grounded chunks after the turn commits. Chat and order history come from authenticated server endpoints.
+- Order SSE refreshes from persistent state and sends a full snapshot on reconnect. The browser can read order state over REST during a disconnect.
+- Kept the existing Gemini model and server-only key. The generated food image is labeled as illustrative. No demo account credentials, screenshots, temporary browser tooling, or test output were added to the repository.

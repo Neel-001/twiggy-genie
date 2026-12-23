@@ -293,11 +293,14 @@ async function advanceOrder(
   userId: string,
   orderId: string,
   now: Date,
+  loaded?: OrderDetail,
 ) {
-  const order = await tx.order.findUnique({
-    where: { id: orderId, userId },
-    include: orderDetails,
-  });
+  const order =
+    loaded ??
+    (await tx.order.findUnique({
+      where: { id: orderId, userId },
+      include: orderDetails,
+    }));
   if (!order) throw new HttpError(404, "NOT_FOUND", "Order not found");
   if (order.status === "CANCELLED" || order.status === "DELIVERED")
     return order;
@@ -353,4 +356,25 @@ export async function cancelOrder(
       "The order is already out for delivery or delivered",
     );
   return orderView(result);
+}
+
+export function listOrders(db: Database, userId: string, page: number) {
+  const limit = 15;
+  return withOwner(db, userId, async (tx) => {
+    const entries = await tx.order.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * limit,
+      take: limit + 1,
+      include: orderDetails,
+    });
+    const now = new Date();
+    const orders = [];
+    for (const order of entries.slice(0, limit)) {
+      orders.push(
+        orderView(await advanceOrder(tx, userId, order.id, now, order)),
+      );
+    }
+    return { orders, has_more: entries.length > limit };
+  });
 }

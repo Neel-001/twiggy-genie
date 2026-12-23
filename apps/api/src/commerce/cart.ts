@@ -37,9 +37,10 @@ export type CartDraft = {
 
 type Edit =
   | { kind: "add"; dishId: string; quantity: number; constraints?: Constraints }
-  | { kind: "set"; dishId: string; quantity: number }
-  | { kind: "remove"; dishId: string }
+  | { kind: "set"; dishId: string; quantity: number; version?: number }
+  | { kind: "remove"; dishId: string; version?: number }
   | { kind: "swap"; from: string; to: string }
+  | { kind: "switch"; dishId: string; version: number }
   | { kind: "clear"; version: number }
   | { kind: "constraints"; version: number; constraints: Constraints };
 
@@ -240,7 +241,9 @@ export function editCart(db: Database, userId: string, edit: Edit) {
     const quantities = lineQuantities(cart);
     let restaurantId = cart.restaurantId;
     let constraints =
-      edit.kind === "clear" ? {} : decodeConstraints(cart.constraints);
+      edit.kind === "clear" || edit.kind === "switch"
+        ? {}
+        : decodeConstraints(cart.constraints);
 
     switch (edit.kind) {
       case "clear":
@@ -268,11 +271,19 @@ export function editCart(db: Database, userId: string, edit: Edit) {
         constraints = combineConstraints(constraints, edit.constraints ?? {});
         break;
       }
+      case "switch":
+        requireCurrentCart(cart, edit.version);
+        restaurantId = await findDishRestaurant(tx, edit.dishId, profile.city);
+        quantities.clear();
+        setQuantity(quantities, edit.dishId, 1);
+        break;
       case "set":
+        if (edit.version !== undefined) requireCurrentCart(cart, edit.version);
         requireLine(quantities, edit.dishId);
         setQuantity(quantities, edit.dishId, edit.quantity);
         break;
       case "remove":
+        if (edit.version !== undefined) requireCurrentCart(cart, edit.version);
         requireLine(quantities, edit.dishId);
         quantities.delete(edit.dishId);
         break;

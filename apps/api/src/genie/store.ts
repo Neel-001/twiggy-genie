@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import type { Constraints } from "@twiggy/contracts/commerce";
-import type {
-  GenieTurnInput,
-  PendingGenieAction,
+import {
+  pendingGenieAction,
+  type GenieTurnInput,
+  type PendingGenieAction,
 } from "@twiggy/contracts/genie";
 import { withOwner } from "../commerce/transactions.ts";
 import type { Database } from "../db.ts";
@@ -184,6 +185,7 @@ export async function readConversation(
     select: {
       id: true,
       state: true,
+      pending: true,
       turns: {
         orderBy: [{ createdAt: "desc" }, { requestId: "desc" }],
         take: 20,
@@ -199,9 +201,11 @@ export async function readConversation(
   });
   if (!conversation)
     throw new HttpError(404, "NOT_FOUND", "Conversation not found");
+  const parsed = pendingGenieAction.safeParse(conversation.pending);
   return {
     conversation_id: conversation.id,
     state: conversation.state,
+    approval: parsed.success ? publicApproval(parsed.data) : null,
     turns: conversation.turns
       .reverse()
       .map(({ requestId, status, userText, events, createdAt }) => ({
@@ -211,5 +215,37 @@ export async function readConversation(
         events,
         created_at: createdAt.toISOString(),
       })),
+  };
+}
+
+export function publicApproval(pending: PendingGenieAction) {
+  return {
+    approval_id: pending.approvalId,
+    action: pending.kind,
+    expires_at: pending.expiresAt,
+    ...("cartVersion" in pending ? { cart_version: pending.cartVersion } : {}),
+    ...("total" in pending ? { total: pending.total } : {}),
+  };
+}
+
+export async function listConversations(db: Database, userId: string) {
+  const entries = await db.genieConversation.findMany({
+    where: { userId },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: 30,
+    select: {
+      id: true,
+      turns: {
+        orderBy: [{ createdAt: "asc" }, { requestId: "asc" }],
+        take: 1,
+        select: { userText: true },
+      },
+    },
+  });
+  return {
+    conversations: entries.map(({ id, turns }) => ({
+      id,
+      title: turns[0]?.userText.slice(0, 75) ?? "New chat",
+    })),
   };
 }

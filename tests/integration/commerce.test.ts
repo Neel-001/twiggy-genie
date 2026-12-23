@@ -202,6 +202,24 @@ test("catalogue filters apply to one actual dish, with stable pages and closed o
         restaurant_id === "R013",
     ),
   );
+  const closedOnly = (
+    await search({ include_closed: true, limit: 25 })
+  ).json.restaurants.find(
+    ({ restaurant_id }: { restaurant_id: string }) => restaurant_id === "R013",
+  );
+  assert.ok(
+    closedOnly,
+    "Closed restaurant is available through explicit catalogue browsing",
+  );
+  assert.equal(closedOnly.is_open, false);
+  assert.ok(
+    closedOnly.matching_dishes.every(
+      (dish: { eligible: boolean; reasons: string[] }) =>
+        !dish.eligible &&
+        dish.reasons.length === 1 &&
+        dish.reasons.includes("RESTAURANT_CLOSED"),
+    ),
+  );
   error(await search({ city: "Pune" }), 409, "CITY_MISMATCH");
   const foreign = await db.restaurant.findFirstOrThrow({
     where: { city: "Pune" },
@@ -686,4 +704,144 @@ test("persisted timestamps recover simulator stages and cancellations remain ter
     (await call(`/orders/${cancellable.order_id}`, token)).json.status,
     "CANCELLED",
   );
+});
+
+test("browser cart edits reject a stale version while compatible MCP-style edits still work", async () => {
+  const { token } = await evalUser();
+  const first = await add(token);
+  const cartVersion = first.json.cart_version;
+  assert.equal((await add(token)).status, 200);
+  const item = "/cart/items/D0001";
+  error(
+    await call(item, token, "PATCH", {
+      quantity: 3,
+      cart_version: cartVersion,
+    }),
+    409,
+    "CART_CHANGED",
+  );
+  error(
+    await call(item + "?cart_version=" + cartVersion, token, "DELETE"),
+    409,
+    "CART_CHANGED",
+  );
+  const current = await call("/cart", token);
+  assert.equal(current.json.items[0].quantity, 2);
+  assert.equal(
+    (
+      await call(item, token, "PATCH", {
+        quantity: 1,
+        cart_version: current.json.cart_version,
+      })
+    ).status,
+    200,
+  );
+});
+
+test("an explicit restaurant switch is versioned and keeps the original cart if the replacement fails", async () => {
+  const { token } = await evalUser({ allergens: ["peanut"] });
+  const cart = (await add(token, "D0001", 1, { max_total: 400 })).json;
+  const replace = (dishId: string, version: number) =>
+    call("/cart/switch", token, "POST", {
+      dish_id: dishId,
+      cart_version: version,
+      confirm_clear: true,
+    });
+  error(await replace("D0151", cart.cart_version - 1), 409, "CART_CHANGED");
+  error(await replace("D0301", cart.cart_version), 409, "RESTAURANT_CLOSED");
+  assert.deepEqual((await call("/cart", token)).json, cart);
+  const switched = await replace("D0151", cart.cart_version);
+  assert.equal(switched.status, 200);
+  assert.equal(switched.json.items[0].dish_id, "D0151");
+  assert.equal(switched.json.profile_budget, cart.profile_budget);
+  assert.deepEqual(switched.json.constraints, {});
+});
+
+test("owned order events push persisted timelines and reconnect with the latest snapshot", async () => {
+  const owner = await evalUser();
+  const other = await evalUser();
+  const created = await place(owner.token, await ready(owner.token));
+  assert.equal(created.status, 201);
+  assert.equal((await call("/orders")).status, 401);
+  assert.equal((await call("/orders/events")).status, 401);
+  assert.deepEqual((await call("/orders", other.token)).json.orders, []);
+  const orderId = created.json.order_id;
+
+  async function listen(token: string) {
+    const abort = new AbortController();
+    const response = await fetch(base + "/orders/events", {
+      headers: { Authorization: token },
+      signal: AbortSignal.any([abort.signal, AbortSignal.timeout(10_000)]),
+    });
+    assert.equal(response.status, 200);
+    assert.match(
+      response.headers.get("content-type") ?? "",
+      /^text\/event-stream/,
+    );
+    const reader = response
+      .body!.pipeThrough(new TextDecoderStream())
+      .getReader();
+    let pending = "";
+    return {
+      async snapshot() {
+        for (;;) {
+          const position = pending.indexOf("\n\n");
+          if (position >= 0) {
+            const frame = pending.slice(0, position);
+            pending = pending.slice(position + 2);
+            const data = frame
+              .split("\n")
+              .find((line) => line.startsWith("data: "));
+            if (frame.startsWith("event: orders") && data)
+              return JSON.parse(data.slice(6));
+          } else {
+            const chunk = await reader.read();
+            assert.ok(
+              !chunk.done,
+              "Order stream stopped before delivering its snapshot",
+            );
+            pending += chunk.value;
+          }
+        }
+      },
+      close() {
+        abort.abort();
+      },
+    };
+  }
+
+  const stream = await listen(owner.token);
+  try {
+    assert.equal((await stream.snapshot()).orders[0].status, "PLACED");
+    const createdAt = new Date(Date.now() - 61_000);
+    await db.order.update({
+      where: { id: orderId },
+      data: {
+        createdAt,
+        events: {
+          updateMany: {
+            where: { status: "PLACED" },
+            data: { occurredAt: createdAt },
+          },
+        },
+      },
+    });
+    const changed = (await stream.snapshot()).orders[0];
+    assert.equal(changed.status, "DELIVERED");
+    assert.deepEqual(
+      changed.timeline.map((event: { status: string }) => event.status),
+      ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"],
+    );
+  } finally {
+    stream.close();
+  }
+  const reconnect = await listen(owner.token);
+  const foreign = await listen(other.token);
+  try {
+    assert.equal((await reconnect.snapshot()).orders[0].status, "DELIVERED");
+    assert.deepEqual((await foreign.snapshot()).orders, []);
+  } finally {
+    reconnect.close();
+    foreign.close();
+  }
 });

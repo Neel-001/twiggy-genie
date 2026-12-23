@@ -27,7 +27,7 @@ import {
 } from "./intent.ts";
 import { throwToolError, type Emit, type ToolRun } from "./mcp-client.ts";
 import { runModelTurn } from "./model-turn.ts";
-import type { Transition } from "./store.ts";
+import { publicApproval, type Transition } from "./store.ts";
 
 type Cart = z.output<typeof cartOutputSchema>;
 type Order = z.output<typeof orderOutputSchema>;
@@ -88,12 +88,7 @@ function presentApproval(
 
   emit({
     type: "approval",
-    approval_id: pending.approvalId,
-    action: pending.kind,
-    expires_at: pending.expiresAt,
-    ...(pending.kind === "place" || pending.kind === "high_value"
-      ? { total: pending.total }
-      : {}),
+    ...publicApproval(pending),
   });
 }
 
