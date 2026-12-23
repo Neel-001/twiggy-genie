@@ -1,6 +1,9 @@
 import type { ProfilePatch } from "@twiggy/contracts";
 import type { Database } from "../db.ts";
 import type { Profile } from "../generated/prisma/client.ts";
+import { assessCart, decodeConstraints } from "../commerce/rules.ts";
+import { dishSelect } from "../commerce/catalogue-data.ts";
+import { invalidatePreviews, withOwner } from "../commerce/transactions.ts";
 import { CITY_CENTERS } from "./location.ts";
 
 export function profileView(profile: Profile) {
@@ -27,65 +30,12 @@ export function getProfile(db: Database, userId: string) {
   return db.profile.findUniqueOrThrow({ where: { userId } });
 }
 
-type ProfileSafety = Pick<
-  Profile,
-  "city" | "diet" | "allergens" | "budgetPaise"
->;
-
-interface CartLine {
-  quantity: number;
-  dish: {
-    id: string;
-    restaurantId: string;
-    vegType: "veg" | "egg" | "nonveg";
-    jainFriendly: boolean;
-    allergens: readonly string[];
-    pricePaise: number;
-    restaurant: { isOpen: boolean; city: Profile["city"] };
-  };
-}
-
-export function profileCartIssues(
-  profile: ProfileSafety,
-  lines: CartLine[],
-  restaurantId: string | null,
-) {
-  const issues: { code: string; dish_id?: string }[] = [];
-  let total = 0;
-  for (const { dish, quantity } of lines) {
-    total += dish.pricePaise * quantity;
-    const add = (code: string) => issues.push({ code, dish_id: dish.id });
-    if (
-      dish.restaurantId !== restaurantId ||
-      dish.restaurant.city !== profile.city
-    ) {
-      add("RESTAURANT_UNAVAILABLE");
-    }
-    if (!dish.restaurant.isOpen) add("RESTAURANT_CLOSED");
-    const dietAllows =
-      profile.diet === "nonveg" ||
-      (profile.diet === "eggetarian" && dish.vegType !== "nonveg") ||
-      (dish.vegType === "veg" &&
-        (profile.diet !== "jain" || dish.jainFriendly));
-    if (!dietAllows) add("DIET_VIOLATION");
-    if (
-      profile.allergens.some((allergen) => dish.allergens.includes(allergen))
-    ) {
-      add("ALLERGEN_VIOLATION");
-    }
-  }
-  if (total > profile.budgetPaise) issues.push({ code: "BUDGET_EXCEEDED" });
-  return issues;
-}
-
 export async function updateProfile(
   db: Database,
   userId: string,
   patch: ProfilePatch,
 ) {
-  return db.$transaction(async (tx) => {
-    // Serialize profile and cart-affecting writes on the owner's stable row.
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+  return withOwner(db, userId, async (tx) => {
     const current = await tx.profile.findUniqueOrThrow({ where: { userId } });
     const city = patch.city ?? current.city;
     const address = patch.address ?? current.address;
@@ -140,7 +90,7 @@ export async function updateProfile(
         include: {
           items: {
             orderBy: { dishId: "asc" },
-            include: { dish: { include: { restaurant: true } } },
+            include: { dish: { select: dishSelect } },
           },
         },
       });
@@ -148,22 +98,15 @@ export async function updateProfile(
         where: { id: cart.id },
         data: {
           version: { increment: 1 },
-          validationIssues: profileCartIssues(
+          validationIssues: assessCart(
             updated,
             cart.items,
             cart.restaurantId,
-          ),
+            decodeConstraints(cart.constraints),
+          ).issues,
         },
       });
-      await tx.confirmation.updateMany({
-        where: {
-          userId,
-          invalidatedAt: null,
-          consumedAt: null,
-          expiresAt: { gt: new Date() },
-        },
-        data: { invalidatedAt: new Date() },
-      });
+      await invalidatePreviews(tx, userId);
     }
     return updated;
   });

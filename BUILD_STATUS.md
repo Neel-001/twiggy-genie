@@ -1,8 +1,8 @@
 # Build status
 
-**Current checkpoint:** Part 2 complete, database, seeding, authentication, and profiles.
+**Current checkpoint:** Part 3 complete, commerce API, cart, guardrails, and order simulator.
 
-**Next authorized by NEXT:** Part 3, commerce API, cart, guardrails, and simulator.
+**Next authorized by NEXT:** Part 4, authenticated remote MCP server and real client verification.
 
 **Date:** 23 December 2026 IST.
 
@@ -47,3 +47,20 @@
 - The initial lint check flagged the startup error wrapper for discarding its cause. The final wrapper preserves the cause internally and emits a sanitized operator message. Local database credentials live in ignored `.env`; the public example contains placeholders.
 - PostgreSQL rows model checkout and audit state. Cart mutations, order transitions, and confirmation consumption are implemented in Part 3. Future commerce writes should coordinate on the same owner lock as profile updates.
 - Version references checked for the implementation. [Prisma v7 client setup](https://www.prisma.io/docs/orm/v7/prisma-client/setup-and-configuration/introduction), [Prisma v7 config reference](https://www.prisma.io/docs/orm/v7/reference/prisma-config-reference), [Node 24 crypto](https://nodejs.org/docs/latest-v24.x/api/crypto.html).
+
+## Part 3 acceptance evidence
+
+| Gate                | Evidence                                                                                                                                                                                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catalogue and ETA   | REST tests on the seeded PostgreSQL catalogue verified single-dish filter intersections, stable pagination, cuisine and rating, quantity-adjusted budgets, exact ETA limits, city isolation, closed restaurants, and omission of injected descriptions. Travel uses Haversine at an assumed 25 km/h.    |
+| Cart and guardrails | Verified all four diets, all seven listed allergens, allergen aliases and request/profile union, missing metadata, strict and inclusive budget boundaries, exact quantities, atomic swaps, and explicit versioned clearing. The standing profile budget remains a hard ceiling.                         |
+| Confirmation        | Verified preview without an order, missing or invalid IDs, expiration, decline, wrong owner, cart and profile changes, catalogue price and availability drift, concurrent replay, and rollback after a forced order insert failure. ₹2,000 placed normally; ₹2,001 needed a second, unexpired approval. |
+| Simulator           | Verified every lifecycle state, recovery from persisted state using a fresh server instance, rejection of late cancellations, and terminal, idempotent cancellation.                                                                                                                                    |
+| Tests and runtime   | `npm test` passed 10/10 and `npm run test:db` passed 19/19. Typecheck, lint, formatting and production build passed. Local compiled and Vite-proxied smoke runs performed search, add, preview, place, track, and cancel through the HTTP API.                                                          |
+
+### Part 3 decisions and issues
+
+- The first integration run exposed a cross-city fixture in the same-city switch test. The corrected regression now covers both cases. The service rejects a foreign restaurant immediately and requires an explicit clear for another restaurant in the same city.
+- Cart and preview writes serialize on the owner row. Checkout takes short shared catalogue locks before re-reading values, then consumes the confirmation and creates the snapshot in one transaction. High-value first-stage retries rotate the outstanding challenge. The server enforces the approval sequence while the later Genie agent will require separate human actions.
+- Order progress derives from persisted timestamps. Tracking and cancellation materialize due events whenever an order is accessed. Live push and chat integration are later checkpoints.
+- Shared schemas live in `packages/contracts/src/commerce.ts`. The services under `apps/api/src/commerce/` are ready for the Part 4 MCP adapter; the REST contract and timing assumptions are in [README](README.md).

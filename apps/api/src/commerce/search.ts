@@ -1,0 +1,247 @@
+import type { MenuFilters, SearchFilters } from "@twiggy/contracts/commerce";
+import type { Database } from "../db.ts";
+import { HttpError } from "../http-error.ts";
+import {
+  dishSelect,
+  restaurantSelect,
+  restaurantView,
+  type CatalogueDish,
+  type CatalogueRestaurant,
+} from "./catalogue-data.ts";
+import {
+  combineConstraints,
+  decodeConstraints,
+  evaluateDish,
+  withinBudget,
+  type DeliveryProfile,
+} from "./rules.ts";
+
+async function searchContext(
+  db: Database,
+  userId: string,
+  filters: SearchFilters,
+) {
+  const [profile, cart] = await db.$transaction(
+    [
+      db.profile.findUniqueOrThrow({ where: { userId } }),
+      db.cart.findUniqueOrThrow({
+        where: { userId },
+        select: { constraints: true },
+      }),
+    ],
+    { isolationLevel: "RepeatableRead" },
+  );
+  if (filters.city && filters.city !== profile.city) {
+    throw new HttpError(
+      409,
+      "CITY_MISMATCH",
+      "Search city must match the delivery profile",
+    );
+  }
+  const {
+    diet,
+    exclude_allergens,
+    max_total,
+    max_total_exclusive,
+    max_price,
+    max_eta_minutes,
+    spice_min,
+    spice_max,
+  } = filters;
+  const constraints = combineConstraints(decodeConstraints(cart.constraints), {
+    diet,
+    exclude_allergens,
+    max_total,
+    max_total_exclusive,
+    max_price,
+    max_eta_minutes,
+    spice_min,
+    spice_max,
+  });
+  return { profile, constraints };
+}
+
+function normalized(value: string) {
+  return value.toLowerCase();
+}
+
+function matchQuality(dish: CatalogueDish, query: string) {
+  if (!query) return 1;
+  const name = normalized(dish.name);
+  if (name === query) return 4;
+  if (name.includes(query)) return 3;
+  if (normalized(dish.restaurant.name).includes(query)) return 2;
+  return Number(normalized(dish.restaurant.cuisine).includes(query));
+}
+
+function dishCandidate(
+  dish: CatalogueDish,
+  profile: DeliveryProfile,
+  constraints: Awaited<ReturnType<typeof searchContext>>["constraints"],
+  filters: SearchFilters,
+) {
+  const quality = matchQuality(dish, normalized(filters.query ?? ""));
+  if (!quality || dish.rating < (filters.min_dish_rating ?? 0))
+    return undefined;
+  const evaluation = evaluateDish(
+    dish,
+    profile,
+    constraints,
+    dish.restaurantId,
+  );
+  const reasons = evaluation.issues.map(({ code }) => code as string);
+  if (!withinBudget(dish.pricePaise * filters.quantity, profile, constraints))
+    reasons.push("BUDGET_EXCEEDED");
+  return {
+    quality,
+    dish_id: dish.id,
+    name: dish.name,
+    veg_type: dish.vegType,
+    jain_friendly: dish.jainFriendly,
+    spice_level: dish.spiceLevel,
+    listed_allergens: evaluation.allergens,
+    price: dish.pricePaise / 100,
+    prep_minutes: dish.prepMinutes,
+    eta_minutes: evaluation.eta,
+    rating: dish.rating,
+    eligible: reasons.length === 0,
+    reasons,
+  };
+}
+
+type Candidate = NonNullable<ReturnType<typeof dishCandidate>>;
+
+function compareCandidates(first: Candidate, second: Candidate) {
+  return (
+    second.quality - first.quality ||
+    second.rating - first.rating ||
+    first.eta_minutes - second.eta_minutes ||
+    first.price - second.price ||
+    first.dish_id.localeCompare(second.dish_id)
+  );
+}
+
+function candidateView(candidate: Candidate) {
+  const { quality, ...view } = candidate;
+  void quality;
+  return view;
+}
+
+function rankMenu(
+  dishes: CatalogueDish[],
+  profile: DeliveryProfile,
+  constraints: Parameters<typeof dishCandidate>[2],
+  filters: SearchFilters,
+  includeIneligible: boolean,
+) {
+  return dishes
+    .map((dish) => dishCandidate(dish, profile, constraints, filters))
+    .filter(
+      (candidate): candidate is Candidate =>
+        candidate !== undefined && (candidate.eligible || includeIneligible),
+    )
+    .sort(compareCandidates);
+}
+
+function restaurantMatches(
+  restaurant: CatalogueRestaurant,
+  filters: SearchFilters,
+) {
+  return (
+    restaurant.rating >= (filters.min_rating ?? 0) &&
+    (!filters.cuisine ||
+      normalized(restaurant.cuisine) === normalized(filters.cuisine))
+  );
+}
+
+function pageOf<T>(rows: T[], { limit, page }: SearchFilters) {
+  const offset = (page - 1) * limit;
+  return {
+    rows: rows.slice(offset, offset + limit),
+    pagination: {
+      page,
+      limit,
+      total: rows.length,
+      has_more: offset + limit < rows.length,
+    },
+  };
+}
+
+export async function searchRestaurants(
+  db: Database,
+  userId: string,
+  filters: SearchFilters,
+) {
+  const { profile, constraints } = await searchContext(db, userId, filters);
+  const restaurants = await db.restaurant.findMany({
+    where: {
+      city: profile.city,
+      isOpen: true,
+      rating: { gte: filters.min_rating ?? 0 },
+    },
+    select: { ...restaurantSelect, dishes: { select: dishSelect } },
+  });
+  const matches = restaurants
+    .filter((restaurant) => restaurantMatches(restaurant, filters))
+    .flatMap((restaurant) => {
+      const matching = rankMenu(
+        restaurant.dishes,
+        profile,
+        constraints,
+        filters,
+        false,
+      );
+      const best = matching[0];
+      return best ? [{ restaurant, matching, best }] : [];
+    });
+  matches.sort(
+    (first, second) =>
+      second.best.quality - first.best.quality ||
+      second.restaurant.rating - first.restaurant.rating ||
+      compareCandidates(first.best, second.best) ||
+      first.restaurant.id.localeCompare(second.restaurant.id),
+  );
+  const { rows, pagination } = pageOf(matches, filters);
+  return {
+    restaurants: rows.map(({ restaurant, matching }) => ({
+      ...restaurantView(restaurant),
+      matching_dishes: matching.slice(0, 3).map(candidateView),
+      matching_count: matching.length,
+    })),
+    pagination,
+  };
+}
+
+export async function getMenu(
+  db: Database,
+  userId: string,
+  restaurantId: string,
+  filters: MenuFilters,
+) {
+  const { profile, constraints } = await searchContext(db, userId, filters);
+  const restaurant = await db.restaurant.findUnique({
+    where: { id: restaurantId, city: profile.city },
+    select: { ...restaurantSelect, dishes: { select: dishSelect } },
+  });
+  if (!restaurant)
+    throw new HttpError(
+      404,
+      "NOT_FOUND",
+      "Restaurant not found in the delivery city",
+    );
+  const matches = restaurantMatches(restaurant, filters)
+    ? rankMenu(
+        restaurant.dishes,
+        profile,
+        constraints,
+        filters,
+        filters.include_ineligible,
+      )
+    : [];
+  const { rows, pagination } = pageOf(matches, filters);
+  return {
+    restaurant: restaurantView(restaurant),
+    dishes: rows.map(candidateView),
+    pagination,
+  };
+}

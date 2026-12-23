@@ -77,7 +77,7 @@ export function browserToken(request: Request, secure: boolean) {
   return values.length === 1 ? values[0]?.slice(prefix.length) : undefined;
 }
 
-export function authenticateProfileRequest(
+export function authenticateApiRequest(
   db: Database,
   request: Request,
   secure: boolean,

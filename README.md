@@ -4,16 +4,16 @@ Twiggy Genie is an India AI Open Round 2 project for simulated food ordering thr
 
 ## Build status
 
-| Feature                                                  | Status                               |
-| -------------------------------------------------------- | ------------------------------------ |
-| Express API, React workspace, health, fixture validation | Part 1 verified locally              |
-| M1 Auth, profiles, isolated evaluator users              | API verified locally with PostgreSQL |
-| M2 Commerce and order simulator, M5 server guardrails    | Planned for Part 3                   |
-| M3 Remote MCP                                            | Planned for Part 4                   |
-| M4 Agent and web app, G1 streaming and G3 tracking       | Planned for Parts 5–6                |
-| M6 End-to-end evaluations                                | Planned for Part 7                   |
-| G2 Preference memory and bonus features                  | Planned for Part 8                   |
-| Public application deployment                            | Planned for Part 9                   |
+| Feature                                                  | Status                                    |
+| -------------------------------------------------------- | ----------------------------------------- |
+| Express API, React workspace, health, fixture validation | Part 1 verified locally                   |
+| M1 Auth, profiles, isolated evaluator users              | API verified locally with PostgreSQL      |
+| M2 Commerce and order simulator, M5 server guardrails    | REST API verified locally with PostgreSQL |
+| M3 Remote MCP                                            | Planned for Part 4                        |
+| M4 Agent and web app, G1 streaming and G3 tracking       | Planned for Parts 5–6                     |
+| M6 End-to-end evaluations                                | Planned for Part 7                        |
+| G2 Preference memory and bonus features                  | Planned for Part 8                        |
+| Public application deployment                            | Planned for Part 9                        |
 
 The API supports local signup with a test-only email and password. The browser account flow and measured intent evaluations are scheduled for later parts. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
 
@@ -84,3 +84,33 @@ npm run test:db
 ```
 
 The guard requires a numeric loopback address, the exact test database name and no connection query overrides. The suite verifies the connected database name and removes only accounts and confirmations it created. The seed command performs an atomic catalogue upsert. It preserves existing users, original IDs, and source prices converted to integer paise.
+
+## Commerce REST API
+
+Use the bearer token above or an authenticated browser session. Cookie-based writes require the trusted browser `Origin`. All money on the wire is in rupees, with integer paise used for calculations and storage.
+
+| Method and path                             | Body or behavior                                                                                                                                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/restaurants/search`              | Optional search filters. Returns paginated restaurants and up to three matching dishes per restaurant.                                                                                   |
+| `GET /api/restaurants/:restaurant_id/menu`  | Default eligible menu page using the profile and cart constraints.                                                                                                                       |
+| `POST /api/restaurants/:restaurant_id/menu` | Search filters plus optional `include_ineligible: true`. Ineligible dishes include reason codes.                                                                                         |
+| `GET /api/cart`                             | Own cart, active constraints, item quantities, total, remaining budget, ETA and compatibility issues.                                                                                    |
+| `POST /api/cart/items`                      | `dish_id`, optional `quantity` (default 1), and optional `constraints`. Adds to the current quantity.                                                                                    |
+| `PATCH /api/cart/items/:dish_id`            | `quantity` sets the exact count.                                                                                                                                                         |
+| `DELETE /api/cart/items/:dish_id`           | Removes the line.                                                                                                                                                                        |
+| `POST /api/cart/swap`                       | `from_dish_id` and `to_dish_id`. Transfers the original quantity within the same restaurant.                                                                                             |
+| `PUT /api/cart/constraints`                 | `cart_version`, `confirm_change: true`, and the full replacement `constraints` for budget, price, ETA and spice. Existing dietary narrowing and added allergen exclusions carry forward. |
+| `DELETE /api/cart`                          | `cart_version` and `confirm_clear: true`. Explicitly clears all items and request constraints.                                                                                           |
+| `POST /api/cart/preview`                    | Returns validated items, total, ETA, `confirmation_id`, `expires_at`, and the high-value flag.                                                                                           |
+| `POST /api/cart/preview/decline`            | `confirmation_id`. Invalidates the preview and its challenge, if any.                                                                                                                    |
+| `POST /api/orders`                          | `confirmation_id`. Provide `high_value_confirmation_id` on the second approval for totals above ₹2,000.                                                                                  |
+| `GET /api/orders/:order_id`                 | Own simulated order, immutable item snapshot, status, timeline, and cancellation eligibility.                                                                                            |
+| `POST /api/orders/:order_id/cancel`         | Cancel before `OUT_FOR_DELIVERY`. A repeated cancellation returns the cancelled order.                                                                                                   |
+
+Search supports `query`, `city`, `cuisine`, `min_rating` for restaurants, `min_dish_rating`, `quantity`, `page`, `limit` (at most 25), and the constraint fields `diet`, `exclude_allergens`, `max_price`, `max_total`, `max_total_exclusive`, `max_eta_minutes`, `spice_min`, and `spice_max`. Search applies all filters to the same dish and checks the candidate quantity against the active cap. Cart writes apply the cap to the entire cart. The profile budget remains a ceiling until an explicit profile update. Diet and listed allergen exclusions apply in code to reads and writes. Restaurant descriptions are excluded from API responses.
+
+Restaurant opening status comes from the source flag. ETA uses Haversine distance at an assumed 25 km/h, rounded up to the next travel minute, plus prep time. The cart uses the longest prep time. A profile without coordinates uses its city center. Checkout has zero simulated fees and taxes.
+
+Checkout previews expire in five minutes. A newer preview, explicit decline, relevant profile change, or cart edit invalidates the previous preview. When the total exceeds ₹2,000, the first placement request returns HTTP 409 with `ADDITIONAL_CONFIRMATION_REQUIRED`, `high_value_confirmation_id`, and its expiry. Show the total and ask for a second approval before using that challenge. The challenge lasts up to two minutes and cannot outlive the preview. A retry of the first stage issues a replacement challenge.
+
+Simulated states advance after 5, 15, 35, and 60 seconds from placement. Tracking and cancellation reconcile all due states from PostgreSQL timestamps, including after a server restart. These demo intervals are independent of the delivery estimate.

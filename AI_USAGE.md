@@ -9,3 +9,7 @@ This log records Codex work and automated checks. Entrant review has not been re
 ## Part 2 · 23 December 2026 IST
 
 OpenAI Codex implemented and tested the PostgreSQL migration, fixture seed, authentication, profiles, evaluator token issuance, and documentation. Codex used Prisma and Node documentation and exercised the HTTP and persistence flows on a dedicated local PostgreSQL database. No model-provider calls or competition intent evaluations occurred in this part.
+
+## Part 3 · 23 December 2026 IST
+
+OpenAI Codex implemented the commerce REST API, shared catalogue and cart guardrails, transactional checkout, and timestamp-driven order simulator. Codex verified the implementation using the official fixtures against the dedicated local PostgreSQL database. No LLM calls or competition intent evaluations occurred in this part.

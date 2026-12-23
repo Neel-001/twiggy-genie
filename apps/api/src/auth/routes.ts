@@ -3,16 +3,22 @@ import {
   profilePatchSchema,
   signupProfileSchema,
 } from "@twiggy/contracts";
-import { Router, type RequestHandler } from "express";
+import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import type { Database } from "../db.ts";
 import { Prisma } from "../generated/prisma/client.ts";
 import { HttpError } from "../http-error.ts";
+import {
+  jsonRequired,
+  ownerRouteOrigin,
+  parseInput,
+  requireOrigin,
+} from "../http-input.ts";
 import { getProfile, profileView, updateProfile } from "../profiles/service.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
 import {
-  authenticateProfileRequest,
+  authenticateApiRequest,
   createSessionData,
   revokeBrowserSession,
   writeBrowserSession,
@@ -34,29 +40,6 @@ const signup = login.extend({
   ),
   profile: signupProfileSchema,
 });
-
-function parse<T>(schema: z.ZodType<T>, input: unknown): T {
-  const result = schema.safeParse(input);
-  if (!result.success) {
-    const field = result.error.issues[0]?.path.join(".");
-    throw new HttpError(
-      400,
-      "INVALID_INPUT",
-      field ? `Invalid field: ${field}` : "Invalid request body",
-    );
-  }
-  return result.data;
-}
-
-const jsonRequired: RequestHandler = (request, _response, next) => {
-  if (!request.is("application/json")) {
-    next(
-      new HttpError(415, "JSON_REQUIRED", "Use Content-Type: application/json"),
-    );
-    return;
-  }
-  next();
-};
 
 function requestsPerMinute(limit: number) {
   return rateLimit({
@@ -81,34 +64,11 @@ export function identityRouter(
 ) {
   const router = Router();
   const authLimiter = requestsPerMinute(16);
-  const originGuard: RequestHandler = (request, response, next) => {
-    response.setHeader("Cache-Control", "no-store");
-    response.vary("Origin");
-    const origin = request.get("origin");
-    if (origin !== undefined && !options.origins.includes(origin)) {
-      next(
-        new HttpError(403, "ORIGIN_FORBIDDEN", "Request origin is not allowed"),
-      );
-      return;
-    }
-    next();
-  };
-  const requireOrigin: RequestHandler = (request, _response, next) => {
-    if (!request.get("origin")) {
-      next(
-        new HttpError(
-          403,
-          "ORIGIN_REQUIRED",
-          "A trusted browser origin is required",
-        ),
-      );
-      return;
-    }
-    next();
-  };
-
   // Browser traffic uses the SPA origin. This server does not grant cross-origin CORS access.
-  router.use(["/auth", "/profile", "/eval/token"], originGuard);
+  router.use(
+    ["/auth", "/profile", "/eval/token"],
+    ownerRouteOrigin(options.origins),
+  );
 
   router.post(
     "/auth/signup",
@@ -120,7 +80,7 @@ export function identityRouter(
         email,
         password: plaintext,
         profile,
-      } = parse(signup, request.body);
+      } = parseInput(signup, request.body);
       const passwordHash = await hashPassword(plaintext);
       const session = createSessionData("BROWSER");
       try {
@@ -172,7 +132,7 @@ export function identityRouter(
     authLimiter,
     jsonRequired,
     async (request, response) => {
-      const { email, password: plaintext } = parse(login, request.body);
+      const { email, password: plaintext } = parseInput(login, request.body);
       const account = await db.user.findUnique({
         where: { email, kind: "ACCOUNT" },
         select: { id: true, passwordHash: true, profile: true },
@@ -200,7 +160,7 @@ export function identityRouter(
   });
 
   router.get("/profile", async (request, response) => {
-    const { userId } = await authenticateProfileRequest(
+    const { userId } = await authenticateApiRequest(
       db,
       request,
       options.secure,
@@ -216,7 +176,7 @@ export function identityRouter(
         "A trusted browser origin is required",
       );
     }
-    const { userId } = await authenticateProfileRequest(
+    const { userId } = await authenticateApiRequest(
       db,
       request,
       options.secure,
@@ -224,7 +184,7 @@ export function identityRouter(
     const profile = await updateProfile(
       db,
       userId,
-      parse(profilePatchSchema, request.body),
+      parseInput(profilePatchSchema, request.body),
     );
     response.json({ profile: profileView(profile) });
   });
@@ -234,7 +194,7 @@ export function identityRouter(
     requestsPerMinute(120),
     jsonRequired,
     async (request, response) => {
-      const profile = parse(evalTokenRequestSchema, request.body);
+      const profile = parseInput(evalTokenRequestSchema, request.body);
       const session = createSessionData("BEARER");
       await db.user.create({
         data: {

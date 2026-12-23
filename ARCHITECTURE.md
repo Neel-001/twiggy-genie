@@ -65,11 +65,11 @@ erDiagram
   ORDER ||--o{ ORDER_STATUS_EVENT : records
 ```
 
-The PostgreSQL migration uses one stable cart per user and unique dish lines. The confirmation foreign key includes the cart owner. The order foreign key includes the confirmation owner and allows one order per confirmation. Database checks cover coordinate pairing, catalogue ranges, positive quantities, version and expiry bounds, and the distinction between browser accounts with password hashes and evaluator users without credentials. Ordering and transition behavior is scheduled for Part 3.
+The PostgreSQL migration uses one stable cart per user and unique dish lines. The confirmation foreign key includes the cart owner. The order foreign key includes the confirmation owner and allows one order per confirmation. Database checks cover coordinate pairing, catalogue ranges, positive quantities, version and expiry bounds, and the distinction between browser accounts with password hashes and evaluator users without credentials. Part 3 implements ordering and transition behavior on these tables.
 
 Signup and evaluator provisioning each create a user, profile, empty cart, and session in one nested Prisma write. Passwords use Node's scrypt with a 16-byte random salt, 64-byte derived key, N=32768, r=8, and p=3. Unknown account logins run the same key derivation as known accounts. Sessions use 32 random bytes, persist only a SHA-256 digest and expiry, and distinguish cookies from bearer tokens. The server authenticates each request before deriving the owner for every profile query. Bearer profile calls verify the same credentials intended for the future MCP transport. Production browser cookies are host-only with Secure, HttpOnly and SameSite Strict. Same-origin checks protect cookie writes and the API grants no cross-origin CORS access.
 
-A profile update locks the user's database row to serialize constraint changes. A change to diet, location, listed allergens or the budget increments both consent and cart versions, invalidates unused previews, and records profile compatibility issues on existing cart lines. Items remain available for correction. Later commerce writers should take the same owner lock before inspecting consent or mutating the cart. Changing the address or city without an explicit coordinate pair clears stored coordinates. Approximate city centers serve as stable synthetic fallback origins.
+A profile update locks the user's database row to serialize constraint changes. A change to diet, location, listed allergens or the budget increments both consent and cart versions, invalidates unused previews, and records profile compatibility issues on existing cart lines. Items remain available for correction. Commerce cart and checkout writes take the same owner lock before inspecting consent or changing the cart. Changing the address or city without an explicit coordinate pair clears stored coordinates. Approximate city centers serve as stable synthetic fallback origins.
 
 | City      | Latitude | Longitude |
 | --------- | -------: | --------: |
@@ -80,4 +80,34 @@ A profile update locks the user's database row to serialize constraint changes. 
 | Mumbai    |  19.0760 |   72.8777 |
 | Pune      |  18.5204 |   73.8567 |
 
-The seed validates the supplied fixture and uses parameterized, set-based upserts in one PostgreSQL transaction. It writes only restaurants and dishes and checks the final row counts before committing. Ordering, MCP protocol, and chat behavior enter through the subsequent phases.
+The seed validates the supplied fixture and uses parameterized, set-based upserts in one PostgreSQL transaction. It writes only restaurants and dishes and checks the final row counts before committing. The MCP transport and chat orchestration enter through the subsequent phases.
+
+## Part 3 commerce and order simulation
+
+`apps/api/src/commerce` holds the service functions behind the REST router. Future MCP handlers can call those services using the authenticated user ID. Structured catalogue projections exclude descriptions at query time. Search evaluates each dish against the same constraints, ranks by text match, restaurant rating, dish rating, ETA, price, and IDs, and returns up to three eligible candidates per restaurant. The bounded per-city catalogue is practical to rank in-process. The response page and candidate cap limit payload growth.
+
+Each cart write holds a row lock on its owner. Cart and checkout validation read current dish and restaurant values, with short shared catalogue locks during writes so a concurrent catalogue update cannot change the checked rows before commit. Updates keep a single restaurant and version a cart only as part of a successful transaction. Profile, request, and current catalogue safety rules are shared across search, profile revalidation, cart, preview, and placement. Removing a line can repair an invalid cart after a profile change. Explicit cart clearing requires the current version and releases the stored request constraints. A preference revision also requires the current version and retains request diet and allergen restrictions.
+
+```mermaid
+sequenceDiagram
+  participant Client
+  participant Commerce
+  participant DB as PostgreSQL
+  Client->>Commerce: Preview current cart
+  Commerce->>DB: Validate and store owner-bound snapshot
+  Commerce-->>Client: Exact cart and expiring confirmation
+  Client->>Commerce: Place after approval
+  opt Total exceeds ₹2,000
+    Commerce->>DB: Store digest of short-lived challenge
+    Commerce-->>Client: Additional approval required
+    Client->>Commerce: Place with confirmation and challenge
+  end
+  Commerce->>DB: Revalidate and compare snapshot, consume once, create order, reset cart
+  Commerce-->>Client: Simulated order
+```
+
+The durable confirmation binds owner, cart ID and version, profile consent version, item snapshot, price, ETA, and the delivery location. A challenge is valid only for its own high-value confirmation record. Transactions and database uniqueness prevent concurrent placement from creating duplicate orders. A failed write rolls back consumption and cart changes. Repeated placement after successful consumption returns a structured conflict. Genie will need to capture each explicit approval in its own conversation state. An independently operated bearer client can perform the checkout sequence itself.
+
+The simulator stores the placement timestamp, reconciles elapsed transitions during track or cancel, and writes each resulting event once. Every operation reads and writes only the caller's order. Cancellation is terminal and uses the reconciled status, including when a client has been offline since placement.
+
+The implementation follows the documented transaction and shared row-lock behavior in [Prisma interactive transactions](https://www.prisma.io/docs/orm/v7/prisma-client/queries/transactions) and [PostgreSQL explicit locking](https://www.postgresql.org/docs/17/explicit-locking.html).

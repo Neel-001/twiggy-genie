@@ -1,6 +1,8 @@
 import { once } from "node:events";
+import { Router } from "express";
 import { createApp } from "./app.ts";
 import { identityRouter } from "./auth/routes.ts";
+import { commerceRouter } from "./commerce/routes.ts";
 import { loadRuntimeConfig } from "./config.ts";
 import { createDatabase } from "./db.ts";
 
@@ -21,7 +23,10 @@ export async function startServer(env: NodeJS.ProcessEnv = process.env) {
   const db = createDatabase(config.databaseUrl);
   try {
     const listener = createApp(config.app, {
-      apiRoutes: identityRouter(db, config),
+      apiRoutes: Router().use(
+        identityRouter(db, config),
+        commerceRouter(db, config),
+      ),
       trustedProxies: config.trustedProxies,
     });
     await db.$queryRaw`SELECT 1`;
