@@ -33,3 +33,7 @@ OpenAI Codex built and tested the evaluation runner and independent catalogue ch
 ## Part 8 · 24 December 2026 IST
 
 OpenAI Codex implemented and tested Hinglish cart handling, time-zone-aware catalogue suggestions, delivered-order preference memory, and browser voice controls. Four official regression intents and the live Hinglish ordering flow used the existing Gemini 3.5 Flash-Lite model. Local Chrome tests simulated browser speech drivers and verified that real chat, MCP traces, checkout and live order updates still worked. Voice uses browser facilities and adds no model provider key.
+
+## Part 9 · 24 December 2026 IST
+
+OpenAI Codex prepared the production image, release verifier, deployment guide and walkthrough dossier. Local HTTPS verification used Chrome, the official MCP client, the real Gemini 3.5 Flash-Lite provider and the dedicated PostgreSQL test database. No entrant review is recorded. Hosted verification depends on access to the approved free provider workspaces.

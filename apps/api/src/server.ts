@@ -46,11 +46,27 @@ export async function startServer(
       return new URL(`http://${host}:${address.port}${MCP_PATH}`);
     };
     const listener = createApp(config.app, {
-      apiRoutes: Router().use(
-        identityRouter(db, config),
-        commerceRouter(db, config),
-        genieRouter(db, { ...config, model, mcpUrl }),
-      ),
+      apiRoutes: Router()
+        .get("/ready", async (_request, response) => {
+          response.setHeader("Cache-Control", "no-store");
+          try {
+            const catalogue = await db.$transaction([
+              db.restaurant.count(),
+              db.dish.count(),
+            ]);
+            const ready = catalogue[0] === 120 && catalogue[1] === 3000;
+            response.status(ready ? 200 : 503).json({
+              status: ready ? "ready" : "not_ready",
+            });
+          } catch {
+            response.status(503).json({ status: "not_ready" });
+          }
+        })
+        .use(
+          identityRouter(db, config),
+          commerceRouter(db, config),
+          genieRouter(db, { ...config, model, mcpUrl }),
+        ),
       trustedProxies: config.trustedProxies,
       mcpHandler: mcpHttpHandler(db, config.origins),
     });

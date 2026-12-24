@@ -1,8 +1,8 @@
 # Build status
 
-**Current checkpoint:** Part 8 complete, bonus features verified locally.
+**Current checkpoint:** Part 9 partial. The release passed locally. Hosted deployment and independent public verification are pending.
 
-**Next authorized by NEXT:** Part 9, deployment and final verification, subject to separate deployment authorization.
+**Hosting decision:** Render Free and Neon Free authorized. Access to the two provider workspaces is pending.
 
 **Date:** 24 December 2026 IST.
 
@@ -138,3 +138,15 @@ Public deployment and organizer-side verification are scheduled for Part 9. The 
 | Regression        | 60 automated tests passed (17 unit and 43 PostgreSQL integration), plus the standalone Chrome smoke test. Clean install, dependency audit, typecheck, lint, formatting and production build passed. All four real Gemini regression samples (1, 8, 11 and 19) passed with zero measured safety violations.                                                      |
 
 Group ordering and weather suggestions were deferred. No new provider or hosted resource was set up.
+
+## Part 9 release evidence
+
+| Gate                    | Evidence                                                                                                                                                                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Release image           | Built the pinned Node 24 Linux ARM64 image locally. It runs as a non-root user, serves compiled assets, and excludes local environment files and the raw dataset.                                                                                     |
+| Local production HTTPS  | The independent release verifier passed readiness, fresh bearer issuance, discovery of 17 MCP tools, direct safety rejections and isolation, preview and single-use placement, ₹2,058 reconfirmation, tracking SSE, and a live Gemini checkout.       |
+| Browser and persistence | Fresh desktop and mobile Chrome contexts passed signup/login, secure cookie, profile update, checkout and narrow layout checks. An order and its timeline remained accessible after the container restarted.                                          |
+| Repository              | GitHub’s anonymous API verified the public main repository was created on 23 December 2026 at 18:02 IST.                                                                                                                                              |
+| Regression              | All 60 unit and PostgreSQL integration tests, typecheck, lint, formatting and production build passed. Gitleaks found zero findings in the prior reachable history. The exact local credential scan also covers the release changes and built assets. |
+| Documentation           | [Deployment and recovery](DEPLOYMENT.md), [walkthrough dossier](WALKTHROUGH.md), [architecture](ARCHITECTURE.md), and [evaluation results](evals/README.md).                                                                                          |
+| External acceptance     | A public URL, hosted Inspector/SDK checks, live quota and availability, and evaluator behavior after cold start remain pending. Delivering a verified live URL is the remaining acceptance gate.                                                      |

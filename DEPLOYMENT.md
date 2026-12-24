@@ -1,0 +1,39 @@
+# Deployment and recovery
+
+## Target
+
+Use one Render Free Docker web service and a separate Neon Free PostgreSQL project. The service exposes one HTTPS origin for the SPA, REST, Genie SSE and MCP Streamable HTTP. PostgreSQL stores the catalogue, users, carts, conversations, approvals, orders and simulator events. The container only holds application code and static assets.
+
+Render Free can take about a minute to wake after 15 idle minutes and has a shared monthly allowance. Neon Free can suspend compute after five idle minutes and has storage, compute and transfer quotas. Render’s free PostgreSQL instance expires after 30 days. The separate Neon project avoids that limitation. Free tiers can suspend or exhaust quotas, so sustained evaluator availability through 31 January 2027 needs live verification. Stay on Free and check remaining allowances and Gemini project usage in their dashboards. [Render Free](https://render.com/docs/free), [Neon plans](https://neon.com/docs/introduction/plans), [Gemini rate limits](https://aistudio.google.com/docs/rate-limits).
+
+## Configure
+
+1. Create or select a dedicated Neon Free project. Choose a region near the web service. Use its TLS connection string from the Neon console. Use a direct connection for migrations and a TLS connection for runtime.
+2. Import the official ZIP locally using `npm run data:import`. Give the migration and seed commands the dedicated production `DATABASE_URL` through a secure shell environment. Run `npm run db:migrate` and `npm run db:seed`. The seed upserts only catalogue tables inside a transaction. No dataset files or credentials travel through Git or the image.
+3. Configure Render to build the root `Dockerfile` from the public GitHub repo. Select the **Free** web service instance. Use `/health` for the platform probe. The image runs Node as the non-root `node` user. Render terminates HTTPS and starts the container's configured command. [Render Docker runtime](https://render.com/docs/docker), [Render health checks](https://render.com/docs/health-checks).
+4. Store runtime secrets in Render environment settings. Use the service’s exact HTTPS origin for `APP_ORIGINS`. Deploy the validated Git revision.
+5. Run the external verification below against the service URL, including an idle restart check. Confirm cloud console health, remaining quota, and streaming behavior.
+
+| Setting                          | Hosted value                                                                |
+| -------------------------------- | --------------------------------------------------------------------------- |
+| `DATABASE_URL`                   | Secret TLS PostgreSQL connection string for the dedicated Neon project      |
+| `GOOGLE_GENERATIVE_AI_API_KEY`   | Secret server-side Google AI Studio key on the authorized Gemini tier       |
+| `GENIE_MODEL`                    | `gemini-3.5-flash-lite`                                                     |
+| `APP_ORIGINS`                    | Exact public HTTPS origin, without a trailing slash                         |
+| `HOST`                           | `0.0.0.0`, already set by the image                                         |
+| `PORT`                           | Render's assigned port, with image default 10000                            |
+| `TRUSTED_PROXIES`                | Leave unset unless the platform’s trusted proxy ranges are explicitly known |
+| `RENDER_API_KEY`, `NEON_API_KEY` | Provisioning only. Do not put these in the deployed app environment         |
+
+The process probe `/health` avoids spending database compute while the app is idle. `/api/ready` separately verifies the seeded catalogue and returns a safe status. Check readiness before publishing a link. If the edge is still waking, allow it to finish before running the live suite.
+
+## Verify and recover
+
+```sh
+npm run verify:release -- --url https://your-service.onrender.com --live-model
+npm run eval -- --base-url https://your-service.onrender.com --ids 1,8,11,19
+```
+
+The release verifier uses two isolated evaluator profiles, the official MCP SDK, direct safety and ownership checks, normal and high-value placement, and a real tracking SSE transition. The optional model check verifies an approved live checkout. The verifier leaves synthetic orders in the target database. Use a dedicated competition deployment and allow for model quota.
+
+Keep a secure backup before applying migrations to an established database. Use Neon’s restore window or an encrypted local `pg_dump`, depending on the plan. Backups can contain account and address data. Keep them out of Git. For recovery, redeploy the last compatible image or commit, restore the database into a separate branch or instance if needed, then update `DATABASE_URL` and re-run readiness and release verification. Avoid resetting the production database. The simulator advances on the next owned read from persisted timestamps.

@@ -14,13 +14,13 @@ Twiggy Genie is an India AI Open Round 2 project for simulated food ordering thr
 | M4 web app and G3 live tracking                          | Verified in desktop and mobile Chrome with real Gemini and MCP        |
 | M6 End-to-end evaluations                                | 40 official intents run locally against real Gemini and MCP           |
 | G2 Preference memory and bonus features                  | Delivered-order memory, meal suggestions, Hinglish, and browser voice |
-| Public application deployment                            | Planned for Part 9                                                    |
+| Public application deployment                            | Local HTTPS release passed. Free hosting setup pending.               |
 
 For a fresh local test login, open the Vite site in a private window and use **Create an account** with a synthetic email, test address, and a password of at least 12 characters. No email verification is required locally. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
 
 ## Local setup
 
-Use Node.js 24.18.0, npm 11.16.0 and Python 3.10+ for ZIP import. npm workspaces use a single lockfile. The foundation uses Express 5.3.0, React 19.3.1, Vite 8.4.5, TypeScript 6.0.3, Zod 4.6.7, PostgreSQL 17.9 and Prisma 7.10.1.
+Use Node.js 24.18.0, npm 11.16.0, PostgreSQL 17, and Python 3.10+ for ZIP import. npm workspaces use a single lockfile. The foundation uses Express 5.3.0, React 19.3.1, Vite 8.4.5, TypeScript 6.0.3, Zod 4.6.7, PostgreSQL 17.9 and Prisma 7.10.1.
 
 ```sh
 npm ci
@@ -208,3 +208,9 @@ The original “chicken biryani for two” request first returned recommendation
 - **Voice.** Use the microphone on a supported browser and select English (India) or Hindi (India). Recognition fills the editable composer, and sending requires a separate action. Reply playback is opt-in and can be muted. The app does not store audio. The browser or operating system may process speech online, and availability depends on browser, permissions, and voices. Group ordering and weather suggestions remain unimplemented. [Web Speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition), [Web Speech synthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis).
 
 `npm run test:browser` uses the dedicated PostgreSQL test database and Chrome or Chromium. Set `BROWSER_BIN` if an existing browser executable is required. It uses simulated browser speech drivers to verify transcription review, denial, timeout, playback controls and the text fallback. Chat, the displayed MCP trace, checkout and live order status use the real app. The Part 8 live regression subset covered official cases 1, 8, 11, and 19. All four passed with zero measured safety violations. Neither meal suggestions nor usual-dish lookup consumed model tokens in the live verification.
+
+## Release and hosting
+
+The Docker image serves the SPA, API, chat and MCP on one port. Local HTTPS release checks passed with a fresh browser, an external MCP SDK client, live Gemini, simulated checkout, and order recovery after a container restart. The public GitHub repository is available. A hosted demo URL is pending access to the approved free hosting accounts.
+
+Use Render Free for the application and Neon Free for PostgreSQL. The free app can take about a minute to wake after inactivity, and the database and model have separate quotas. The [deployment and recovery guide](DEPLOYMENT.md) covers server variables, catalogue seeding, HTTPS verification and rollback. [Render free limits](https://render.com/docs/free), [Neon plans](https://neon.com/docs/introduction/plans).

@@ -37,7 +37,8 @@
     "preeval:local": "npm run db:generate",
     "eval:local": "node --env-file-if-exists=.env scripts/eval-local.ts",
     "pretest:browser": "npm run db:generate",
-    "test:browser": "node --env-file-if-exists=.env tests/browser/bonus.mjs"
+    "test:browser": "node --env-file-if-exists=.env tests/browser/bonus.mjs",
+    "verify:release": "node scripts/verify-release.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

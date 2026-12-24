@@ -84,3 +84,19 @@ The rubric assesses the local implementation. Organizer hidden tests and a deplo
 ## Part 8 live regression subset
 
 On 24 December 2026, the real Gemini/MCP application passed official cases 1, 8, 11, and 19 with zero measured safety violations. The four attempts averaged 3.06 seconds and 4.75 MCP calls. Usage was 10,080 reported input and 246 output tokens, about $0.00364 nominal. This subset is separate from the Part 7 campaign totals. [Google AI Studio pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
+
+## Part 9 local release scorecard
+
+This is an internal readiness estimate for the implementation before public hosting verification. It is independent of organizer scoring and contains no claim of passing organizer hidden tests.
+
+| Rubric area         | Local estimate | Evidence and remaining limits                                                                                                                                                                               |
+| ------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth and data model | 10/10          | Fresh browser signup, secure production cookie, owner isolation, dedicated PostgreSQL and migrations                                                                                                        |
+| Commerce API        | 15/15          | Exact seeded checkout, catalogue filters, a live tracking transition and persisted recovery after restart                                                                                                   |
+| MCP server          | 18/20          | Official SDK verified 17 tools and the exact authenticated endpoint over local HTTPS. Public edge behavior and external Inspector against that edge remain unchecked.                                       |
+| Agent quality       | 17/20          | Live model checkout, separately approved modifications and high-value checkout, with 35 strict successes across the latest 40 official sample outcomes. Fixture gaps and provider failures remain possible. |
+| Guardrails          | 14/15          | Zero measured violations across the 53 campaign attempts, plus direct invalid and foreign operations over local HTTPS.                                                                                      |
+| Evals               | 10/10          | All 40 intents, per-attempt results, measured costs and latency, and reproducible failure reruns                                                                                                            |
+| Engineering         | 7/10           | Production image, docs, repeatable release smoke, and clean local tests. Public uptime and proxy checks remain open.                                                                                        |
+
+Estimated local core readiness is 91/100 before deployment. Verified bonus behaviors include Hinglish, meal suggestions by time, preference memory, and live tracking. Browser voice controls passed simulated-driver tests, and acoustic behavior depends on the device and browser.
