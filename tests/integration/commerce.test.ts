@@ -628,6 +628,102 @@ test("failed order insert rolls back confirmation consumption and cart mutation"
   assert.equal(await db.order.count({ where: { userId } }), 1);
 });
 
+test("repeating a delivered order atomically revalidates every item at current prices", async () => {
+  const { token, userId } = await evalUser();
+  const foreign = await evalUser();
+  assert.equal((await add(token, "D0001", 2)).status, 200);
+  assert.equal((await add(token, "D0010")).status, 200);
+  const quote = await preview(token);
+  const purchase = await place(token, quote.json.confirmation_id);
+  assert.equal(purchase.status, 201);
+  const orderPath = `/orders/${purchase.json.order_id}`;
+  const repeat = (version: number, bearer = token) =>
+    call(orderPath + "/repeat", bearer, "POST", { cart_version: version });
+  const version = (await call("/cart", token)).json.cart_version;
+  error(await repeat(version), 404, "NOT_FOUND");
+  const foreignVersion = (await call("/cart", foreign.token)).json.cart_version;
+  const createdAt = new Date(Date.now() - 61_000);
+  await db.order.update({
+    where: { id: purchase.json.order_id },
+    data: {
+      createdAt,
+      events: {
+        updateMany: {
+          where: { status: "PLACED" },
+          data: { occurredAt: createdAt },
+        },
+      },
+    },
+  });
+  assert.equal((await call(orderPath, token)).json.status, "DELIVERED");
+  error(await repeat(foreignVersion, foreign.token), 404, "NOT_FOUND");
+
+  const setProfile = async (profile: object) => {
+    const result = await call("/profile", token, "PATCH", profile);
+    assert.equal(result.status, 200);
+    return (await call("/cart", token)).json.cart_version;
+  };
+  let current = await setProfile({ allergens: ["peanut"] });
+  error(await repeat(version), 409, "CART_CHANGED");
+  error(await repeat(current), 409, "ALLERGEN_VIOLATION");
+  assert.deepEqual((await call("/cart", token)).json.items, []);
+  current = await setProfile({ allergens: [], diet: "jain" });
+  error(await repeat(current), 409, "DIET_VIOLATION");
+  current = await setProfile({ diet: "veg", budget: 900 });
+  error(await repeat(current), 409, "BUDGET_EXCEEDED");
+  current = await setProfile({ budget: 1_200 });
+
+  const dish = await db.dish.findUniqueOrThrow({ where: { id: "D0010" } });
+  try {
+    await db.restaurant.update({
+      where: { id: dish.restaurantId },
+      data: { isOpen: false },
+    });
+    error(await repeat(current), 409, "RESTAURANT_CLOSED");
+    await db.restaurant.update({
+      where: { id: dish.restaurantId },
+      data: { isOpen: true },
+    });
+    await db.dish.update({
+      where: { id: dish.id },
+      data: { pricePaise: dish.pricePaise + 100 },
+    });
+    const attempts = await Promise.all([repeat(current), repeat(current)]);
+    const successful = attempts.find(({ status }) => status === 200);
+    assert.ok(successful);
+    const stale = attempts.find(({ status }) => status !== 200);
+    assert.ok(stale);
+    error(stale, 409, "CART_CHANGED");
+    assert.deepEqual(
+      successful.json.items.map(
+        (item: { dish_id: string; quantity: number }) => [
+          item.dish_id,
+          item.quantity,
+        ],
+      ),
+      [
+        ["D0001", 2],
+        ["D0010", 1],
+      ],
+    );
+    assert.equal(successful.json.total, purchase.json.total + 1);
+    error(await repeat(successful.json.cart_version), 409, "CART_NOT_EMPTY");
+    assert.equal(await db.order.count({ where: { userId } }), 1);
+    assert.equal(await db.confirmation.count({ where: { userId } }), 1);
+  } finally {
+    await db.$transaction([
+      db.restaurant.update({
+        where: { id: dish.restaurantId },
+        data: { isOpen: true },
+      }),
+      db.dish.update({
+        where: { id: dish.id },
+        data: { pricePaise: dish.pricePaise },
+      }),
+    ]);
+  }
+});
+
 test("persisted timestamps recover simulator stages and cancellations remain terminal", async () => {
   const { token } = await evalUser();
   const order = (await place(token, await ready(token))).json;

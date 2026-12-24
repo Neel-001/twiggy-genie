@@ -391,6 +391,25 @@ export function commerceRouter(
   );
 
   router.post(
+    "/orders/:order_id/repeat",
+    jsonRequired,
+    owned(async (userId, request, response) => {
+      const orderId = parseInput(orderIdSchema, request.params.order_id);
+      const { cart_version } = parseInput(
+        z.strictObject({ cart_version: cartVersionSchema }),
+        request.body,
+      );
+      response.json(
+        await editCart(db, userId, {
+          kind: "repeat",
+          orderId,
+          version: cart_version,
+        }),
+      );
+    }),
+  );
+
+  router.post(
     "/orders/:order_id/cancel",
     owned(async (userId, request, response) => {
       parseInput(z.strictObject({}), request.body ?? {});

@@ -41,3 +41,5 @@ OpenAI Codex prepared the production image, release verifier, deployment guide a
 ## Post-release peer review
 
 OpenAI Codex compared public competition examples, audited the app’s sign-in and chat behavior, and implemented guest onboarding and chat feedback fixes. Browser regression tests use real Twiggy routes with a model-options stream fixture for the selection interface.
+
+OpenAI Codex also reviewed public ordering workflows and implemented a repeat-to-cart action and focused navigation from search results to menu dishes. Those paths run through the existing commerce API without model calls.

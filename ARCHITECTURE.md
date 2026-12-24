@@ -94,6 +94,8 @@ The seed validates the supplied fixture and uses parameterized, set-based upsert
 
 Each cart write holds a row lock on its owner. Cart and checkout validation read current dish and restaurant values, with short shared catalogue locks during writes so a concurrent catalogue update cannot change the checked rows before commit. Updates keep a single restaurant and version a cart only as part of a successful transaction. Profile, request, and current catalogue safety rules are shared across search, profile revalidation, cart, preview, and placement. Removing a line can repair an invalid cart after a profile change. Explicit cart clearing requires the current version and releases the stored request constraints. A preference revision also requires the current version and retains request diet and allergen restrictions.
 
+Repeating a delivered order is a version-checked cart edit. It reads dish IDs and quantities from the owner’s stored order under the same lock, requires an empty cart, and validates the full batch against current catalogue data and both profile and cart constraints. A stale or unsafe repeat leaves the cart untouched. The cart edit creates no approval or order.
+
 ```mermaid
 sequenceDiagram
   participant Client

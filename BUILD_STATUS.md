@@ -1,6 +1,6 @@
 # Build status
 
-**Current checkpoint:** Part 9 deployed and verified, including hosted Gemini. Post-release peer review improved guest onboarding and chat feedback.
+**Current checkpoint:** Part 9 deployed and verified, including hosted Gemini. Post-release work adds guest onboarding, clearer chat feedback, repeat-to-cart, and catalogue navigation.
 
 **Hosting decision:** Render Free and Neon Free are active in Frankfurt. Hosted Gemini 3.5 Flash-Lite uses the confirmed Free-tier Google project.
 
@@ -171,3 +171,10 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - Genie now offers an editable selection draft for regular structured options and meal suggestions. Policy blocks are labeled in the tool trace. Provider failures appear once inside the affected turn.
 - All 17 unit and 44 PostgreSQL integration tests passed, along with the Chrome regression, typecheck, lint, formatting and production build.
 - Render is still serving the previously verified revision. The peer-review changes will reach the public app on its next deploy.
+
+## Order history and catalogue
+
+- Reviewed public documentation for familiar-dish shortcuts. Added a repeat-to-cart action for owned, delivered orders. The full batch is checked against current prices, availability and constraints in one transaction, and requires a version-matched empty cart. Checkout and its existing approval rules are a separate action. [Peer project listing](https://lobehub.com/mcp/kamalani09-twiggy-genie?activeTab=deployment).
+- Explore search results now link directly to the matching dish in its full menu. The browser highlights the dish and moves keyboard focus to the card.
+- All 17 unit and 45 PostgreSQL integration tests, the mobile Chrome regression, typecheck, lint, formatting and the production build passed.
+- The changes are for the next approved Render redeploy. They require no database migration or additional provider.

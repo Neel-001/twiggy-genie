@@ -4,6 +4,7 @@ import {
   errorText,
   money,
   statusLabel,
+  type Cart,
   type Order,
   type Orders,
 } from "./api.ts";
@@ -105,13 +106,24 @@ const lifecycle = [
   "DELIVERED",
 ] as const;
 
-export function OrdersPage({ feed }: { feed: ReturnType<typeof useOrders> }) {
+export function OrdersPage({
+  feed,
+  cart,
+  busy: cartBusy,
+  repeat,
+}: {
+  feed: ReturnType<typeof useOrders>;
+  cart: Cart | null;
+  busy: boolean;
+  repeat: (orderId: string, cartVersion: number) => Promise<boolean>;
+}) {
   const [older, setOlder] = useState<Orders | null>(null);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState("");
   const [cancelling, setCancelling] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [repeatedOrderId, setRepeatedOrderId] = useState("");
   const rows = [
     ...(feed.snapshot?.orders ?? []),
     ...(older?.orders ?? []),
@@ -204,6 +216,7 @@ export function OrdersPage({ feed }: { feed: ReturnType<typeof useOrders> }) {
                   setSelected(order.order_id);
                   setCancelling("");
                   setError("");
+                  setRepeatedOrderId("");
                 }}
               >
                 <strong>{order.items[0]?.name ?? "Simulated order"}</strong>
@@ -271,9 +284,43 @@ export function OrdersPage({ feed }: { feed: ReturnType<typeof useOrders> }) {
                 ))}
               </ul>
               <div className="cart-line cart-total">
-                <strong>Total</strong>
+                <strong>Order total</strong>
                 <strong>{money(current.total)}</strong>
               </div>
+              {current.status === "DELIVERED" && (
+                <section
+                  className="notice repeat-order"
+                  aria-label="Repeat order"
+                >
+                  {repeatedOrderId === current.order_id ? (
+                    <p role="status">
+                      Items added. Review the current prices in your cart.
+                    </p>
+                  ) : (
+                    <>
+                      <p>
+                        {cart?.items.length
+                          ? "Empty your current cart to repeat this order."
+                          : "Add the same items at today’s prices. Check out when you’re ready."}
+                      </p>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={cartBusy || !cart || cart.items.length > 0}
+                        onClick={async () => {
+                          if (
+                            cart &&
+                            (await repeat(current.order_id, cart.cart_version))
+                          )
+                            setRepeatedOrderId(current.order_id);
+                        }}
+                      >
+                        Add order to cart
+                      </button>
+                    </>
+                  )}
+                </section>
+              )}
               {current.can_cancel ? (
                 cancelling === current.order_id ? (
                   <div className="notice">

@@ -41,6 +41,7 @@ type Edit =
   | { kind: "remove"; dishId: string; version?: number }
   | { kind: "swap"; from: string; to: string }
   | { kind: "switch"; dishId: string; version: number }
+  | { kind: "repeat"; orderId: string; version: number }
   | { kind: "clear"; version: number }
   | { kind: "constraints"; version: number; constraints: Constraints };
 
@@ -277,6 +278,29 @@ export function editCart(db: Database, userId: string, edit: Edit) {
         quantities.clear();
         setQuantity(quantities, edit.dishId, 1);
         break;
+      case "repeat": {
+        requireCurrentCart(cart, edit.version);
+        if (quantities.size)
+          throw new HttpError(
+            409,
+            "CART_NOT_EMPTY",
+            "Empty your current cart before repeating an order",
+          );
+        const order = await tx.order.findUnique({
+          where: { id: edit.orderId, userId, status: "DELIVERED" },
+          select: {
+            restaurantId: true,
+            items: { select: { dishId: true, quantity: true } },
+          },
+        });
+        if (!order?.items.length)
+          throw new HttpError(404, "NOT_FOUND", "Delivered order not found");
+        restaurantId = order.restaurantId;
+        for (const { dishId, quantity } of order.items) {
+          setQuantity(quantities, dishId, quantity);
+        }
+        break;
+      }
       case "set":
         if (edit.version !== undefined) requireCurrentCart(cart, edit.version);
         requireLine(quantities, edit.dishId);

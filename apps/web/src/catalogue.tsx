@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   api,
   allergenLabel,
@@ -56,6 +56,9 @@ export function Catalogue({
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState<Search | null>(null);
   const [restaurant, setRestaurant] = useState<string | null>(null);
+  const [selectedDish, setSelectedDish] = useState<string | null>(null);
+  const menuHeading = useRef<HTMLHeadingElement>(null);
+  const selectedDishCard = useRef<HTMLElement>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -75,6 +78,7 @@ export function Catalogue({
         abort.signal,
       )
         .then((result) => {
+          if (abort.signal.aborted) return;
           setMenu(result);
           setLoading(false);
         })
@@ -92,6 +96,7 @@ export function Catalogue({
         abort.signal,
       )
         .then((result) => {
+          if (abort.signal.aborted) return;
           setSearch(result);
           setLoading(false);
         })
@@ -104,6 +109,12 @@ export function Catalogue({
     }
     return () => abort.abort();
   }, [filters, page, restaurant, retry, profile]);
+
+  useEffect(() => {
+    if (!loading && menu && !error) {
+      (selectedDishCard.current ?? menuHeading.current)?.focus();
+    }
+  }, [loading, menu, error]);
 
   function load(next: () => void) {
     setError("");
@@ -138,10 +149,18 @@ export function Catalogue({
       setSwitching({ ...addition, version: cart.cart_version });
     } else void onAdd(addition.dish);
   }
+  function openMenu(restaurantId: string, dishId: string | null = null) {
+    load(() => {
+      setSelectedDish(dishId);
+      setRestaurant(restaurantId);
+    });
+  }
 
   return (
     <section className="content-page catalogue">
-      <h1>{restaurant && menu ? menu.restaurant.name : "Explore menus"}</h1>
+      <h1 ref={menuHeading} tabIndex={-1}>
+        {restaurant && menu ? menu.restaurant.name : "Explore menus"}
+      </h1>
       {restaurant ? (
         <button
           type="button"
@@ -149,6 +168,7 @@ export function Catalogue({
           onClick={() =>
             load(() => {
               setRestaurant(null);
+              setSelectedDish(null);
               setMenu(null);
               setSwitching(null);
             })
@@ -299,7 +319,18 @@ export function Catalogue({
             {!menu.dishes.length && <p>No dishes are listed for this menu.</p>}
             <div className="record-grid">
               {menu.dishes.map((dish) => (
-                <article className="panel dish" key={dish.dish_id}>
+                <article
+                  className={
+                    "panel dish" +
+                    (dish.dish_id === selectedDish ? " dish-match" : "")
+                  }
+                  key={dish.dish_id}
+                  ref={
+                    dish.dish_id === selectedDish ? selectedDishCard : undefined
+                  }
+                  tabIndex={dish.dish_id === selectedDish ? -1 : undefined}
+                  aria-label={dish.name}
+                >
                   <div className="cart-line">
                     <h2>{dish.name}</h2>
                     <strong>{money(dish.price)}</strong>
@@ -364,7 +395,16 @@ export function Catalogue({
                     </p>
                     {entry.matching_dishes.slice(0, 2).map((dish) => (
                       <div className="sample-dish" key={dish.dish_id}>
-                        <span>{dish.name}</span>
+                        <button
+                          type="button"
+                          className="link"
+                          aria-label={`View ${dish.name} at ${entry.name}`}
+                          onClick={() =>
+                            openMenu(entry.restaurant_id, dish.dish_id)
+                          }
+                        >
+                          {dish.name}
+                        </button>
                         <span>
                           {money(dish.price)} · {dish.eta_minutes} min
                         </span>
@@ -374,9 +414,7 @@ export function Catalogue({
                       type="button"
                       className="secondary"
                       aria-label={"View menu for " + entry.name}
-                      onClick={() =>
-                        load(() => setRestaurant(entry.restaurant_id))
-                      }
+                      onClick={() => openMenu(entry.restaurant_id)}
                     >
                       View menu
                     </button>

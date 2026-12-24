@@ -111,6 +111,7 @@ Use the bearer token above or an authenticated browser session. Cookie-based wri
 | `GET /api/orders/events`                    | Returns current order snapshots over authenticated SSE. Every connection starts with a complete first-page snapshot.                                                                            |
 | `GET /api/orders/:order_id`                 | Own simulated order, immutable item snapshot, status, timeline, and cancellation eligibility.                                                                                                   |
 | `POST /api/orders/:order_id/cancel`         | Cancel before `OUT_FOR_DELIVERY`. A repeated cancellation returns the cancelled order.                                                                                                          |
+| `POST /api/orders/:order_id/repeat`         | Requires `cart_version`. Copies an owned, delivered order into an empty cart and checks all items against current prices, availability and preferences.                                         |
 
 Search supports `query`, `city`, `cuisine`, `min_rating` for restaurants, `min_dish_rating`, `quantity`, `page`, `limit` (at most 25), and the constraint fields `diet`, `exclude_allergens`, `max_price`, `max_total`, `max_total_exclusive`, `max_eta_minutes`, `spice_min`, and `spice_max`. Search applies all filters to the same dish and checks the candidate quantity against the active cap. Cart writes apply the cap to the entire cart. The profile budget remains a ceiling until an explicit profile update. Diet and listed allergen exclusions apply in code to reads and writes. Restaurant descriptions are excluded from API responses.
 
@@ -186,7 +187,7 @@ Genie combines chat, recent conversations and a live cart. The cart refreshes af
 
 Select **Preview checkout** from the cart or ask Genie to order. Review the exact items, total and ETA, then confirm by chat or with the approval button. The server requires a second approval above ₹2,000. Refreshing a conversation restores the server’s current approval state. A changed cart requires a fresh preview.
 
-The Orders screen shows history and a live timeline. The browser reconnects to the owner-scoped stream and reads REST snapshots while the stream is unavailable. A live status card also appears in chat. Open **Connect MCP** for an endpoint and a command that creates a fresh evaluator token without displaying any existing credentials.
+The Orders screen shows history and a live timeline. Use **Add order to cart** on a delivered order to put the same dishes and quantities into an empty cart at current prices. The cart is ready for separate checkout review. In Explore, select a matching dish name to open its full menu and focus that dish. The browser reconnects to the owner-scoped tracking stream and reads REST snapshots while the stream is unavailable. A live status card also appears in chat. Open **Connect MCP** for an endpoint and a command that creates a fresh evaluator token without displaying any existing credentials.
 
 ## Live evaluation results
 

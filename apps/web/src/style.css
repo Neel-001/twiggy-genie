@@ -988,6 +988,13 @@ pre {
 .sample-dish span:last-child {
   color: var(--muted);
 }
+.sample-dish .link {
+  text-align: left;
+}
+.dish-match {
+  border-color: var(--accent);
+  scroll-margin-block: 5rem;
+}
 .switch-card {
   display: grid;
   gap: 0.55rem;
@@ -1030,6 +1037,11 @@ pre {
   justify-items: stretch;
   gap: 0.67rem;
   padding: 0.9rem;
+}
+.repeat-order {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
 }
 .timeline {
   list-style: none;

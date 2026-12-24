@@ -289,7 +289,18 @@ function Workspace({
             onSwitch={switchRestaurant}
           />
         )}
-        {page === "orders" && <OrdersPage feed={feed} />}
+        {page === "orders" && (
+          <OrdersPage
+            feed={feed}
+            cart={cart}
+            busy={cartBusy || chat.busy}
+            repeat={(orderId, version) =>
+              mutate("/orders/" + orderId + "/repeat", "POST", {
+                cart_version: version,
+              })
+            }
+          />
+        )}
         {page === "profile" && (
           <ProfilePage
             profile={profile}

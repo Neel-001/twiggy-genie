@@ -201,6 +201,54 @@ try {
     .click();
   await page.getByRole("heading", { name: "Your orders" }).waitFor();
   await page.getByText("Live updates", { exact: true }).waitFor();
+  const orderOwner = await db.user.findUniqueOrThrow({
+    where: { email },
+    select: { id: true },
+  });
+  const liveOrder = await db.order.findFirstOrThrow({
+    where: { userId: orderOwner.id },
+    select: { id: true },
+  });
+  const createdAt = new Date(Date.now() - 61_000);
+  await db.order.update({
+    where: { id: liveOrder.id },
+    data: {
+      createdAt,
+      events: {
+        updateMany: {
+          where: { status: "PLACED" },
+          data: { occurredAt: createdAt },
+        },
+      },
+    },
+  });
+  await page.getByRole("button", { name: "Add order to cart" }).click();
+  await page
+    .getByText("Items added. Review the current prices in your cart.")
+    .waitFor();
+  await page
+    .getByRole("button", { name: "Cart · 1 item", exact: false })
+    .waitFor();
+  assert.equal(await db.order.count({ where: { userId: orderOwner.id } }), 1);
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("link", { name: "Explore" }).click();
+  await page
+    .getByRole("textbox", { name: "Dish or restaurant" })
+    .fill("Mysore Masala Dosa");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page
+    .getByRole("button", { name: /^View Mysore Masala Dosa at / })
+    .first()
+    .click();
+  const dishCard = page.getByRole("article", {
+    name: "Mysore Masala Dosa",
+    exact: true,
+  });
+  await dishCard.waitFor();
+  assert.equal(
+    await dishCard.evaluate((element) => document.activeElement === element),
+    true,
+  );
   assert.deepEqual(errors, []);
   assert.equal(
     await page.evaluate(
@@ -230,7 +278,9 @@ try {
     .fill("What are my usual dishes?");
   await login.getByRole("button", { name: "Send message" }).click();
   await login
-    .getByText("You don’t have any delivered orders yet.", { exact: false })
+    .getByText("Based on the frequency and recency of your delivered orders", {
+      exact: false,
+    })
     .waitFor();
   await unsupported.close();
 
@@ -314,7 +364,7 @@ try {
   assert.deepEqual(cart.payload.items, []);
   await demoContext.close();
   console.log(
-    "Browser passed voice controls, real MCP trace, live order updates, guest onboarding, single provider error and editable drafts from both types of options.",
+    "Browser passed voice controls, real MCP trace, live order updates, repeat to cart, menu dish focus, guest onboarding, single provider error and editable drafts.",
   );
 } finally {
   await browser?.close();
