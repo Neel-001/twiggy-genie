@@ -1,6 +1,6 @@
 # Build status
 
-**Current checkpoint:** Render Free serves application revision `957f94c` with the homepage compatibility fix. Revision `4e4047c` established the public browser and Gemini evaluation baseline.
+**Current checkpoint:** Render Free serves revision `f769ca2` with model-free exact dish selection. The homepage compatibility fix from `957f94c` is included.
 
 **Hosting decision:** Render Free and Neon Free are active in Frankfurt. Hosted Gemini 3.5 Flash-Lite uses the confirmed Free-tier Google project.
 
@@ -209,3 +209,5 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - Choosing a recommendation still prepares editable text. Sending that selection now grounds the exact dish and restaurant through MCP and adds it under existing dietary, allergen, budget, quantity and availability rules without calling Gemini. Conflicting catalogue names are rejected.
 - External MCP clients can optionally filter a menu by dish ID and bind a cart addition to a restaurant ID. Checkout preview and placement remain separate, including the second approval above ₹2,000.
 - All 63 unit and PostgreSQL integration tests passed, along with Chrome, typecheck, lint, formatting, and the production build. The browser test submitted an exact choice with Gemini disabled, verified the cart update, and confirmed no order was created.
+- The public release verifier measured 4.86 seconds for an exact selection over HTTPS. It observed `view_cart`, `get_menu`, and `add_to_cart`, with no model call and no new order. Public readiness, discovery of 17 MCP tools, owner isolation, tracking SSE, normal Gemini checkout, and ₹2,058 reconfirmation also passed.
+- Fresh mobile Chrome verified that **Choose** fills the draft and that sending it adds one cart item without placing an order. Five of six official cases passed on the first run. Case 26 returned a temporary Gemini error and passed on a fresh retry. There were zero measured safety violations across the seven attempts. [Evaluation details](evals/README.md#exact-selection-release-regression).

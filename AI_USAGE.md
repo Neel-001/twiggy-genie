@@ -46,4 +46,4 @@ OpenAI Codex also reviewed public ordering workflows and implemented a repeat-to
 
 OpenAI Codex refined the mobile and desktop chat layout, added in-memory drafts per chat, and tested recovery from a stale checkout preview and the two-step high-value confirmation in Chrome.
 
-OpenAI Codex added model-free handling for explicit dish selections through authenticated MCP. Tests use real catalogue, cart and checkout services. Open-ended discovery and ordinary language requests still use Gemini.
+OpenAI Codex added model-free handling for explicit dish selections through authenticated MCP. Tests use real catalogue, cart and checkout services. Open-ended discovery still uses Gemini.
