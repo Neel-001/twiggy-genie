@@ -196,3 +196,9 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - After the GitHub push, Render marked the exact `4e4047c` build live on the existing Free service. The public readiness check passed. Anonymous GitHub access confirmed the repository is public with `main` as its default branch.
 - Fresh public desktop and mobile Chrome sessions verified isolated guest accounts, secure cookies, suggestion drafts, a live Gemini checkout with separate approval, and order-specific tracking. The official SDK verified 17 MCP tools, owner isolation, safety checks, tracking SSE, and separate approvals at ₹2,058. MCP Inspector discovered all eight required tools on the public endpoint.
 - The public Gemini regression passed all four official cases run, with zero measured safety violations. Mean latency was 8.8 seconds with 4.75 MCP calls per case. [Public regression results](evals/README.md#render-release-regression).
+
+## Follow-up homepage audit
+
+- Live browser-style homepage requests and catalogue readiness returned 200. The MCP endpoint rejected an unauthenticated request with 401. A plain request with a wildcard Accept header returned 404 at the homepage.
+- The homepage now serves HTML for plain GET and HEAD requests in the tested source revision. Explicit JSON requests, missing assets, and non-navigation requests to unknown paths retain JSON 404s. The release verifier now checks the homepage with a plain request.
+- The homepage fix is queued for the next approved Render deployment.

@@ -124,14 +124,16 @@ export function createApp(
       }),
     );
     app.get("/{*path}", (request, response, next) => {
-      // Browser navigation can recover a client-side route. Missing assets keep their 404.
+      // The homepage has an HTML representation even for clients that accept any media type.
+      // Other paths need an explicit browser-style HTML request before the SPA can handle them.
       response.vary("Accept");
+      const acceptsHtmlExplicitly = request.headers.accept
+        ?.split(",")
+        .some((type) => type.split(";")[0]?.trim() === "text/html");
       if (
         request.path.startsWith("/assets/") ||
         request.path.split("/").at(-1)?.includes(".") ||
-        !request.headers.accept
-          ?.split(",")
-          .some((type) => type.split(";")[0]?.trim() === "text/html") ||
+        (request.path !== "/" && !acceptsHtmlExplicitly) ||
         !request.accepts("html")
       ) {
         next();

@@ -149,9 +149,7 @@ async function preview(client: Client, quantity: number) {
 }
 
 try {
-  const web = await request("/", undefined, undefined, {
-    headers: { Accept: "text/html" },
-  });
+  const web = await request("/");
   assert.equal(web.status, 200);
   const html = await web.text();
   assert.match(html, /Twiggy Genie/);

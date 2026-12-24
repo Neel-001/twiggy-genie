@@ -94,6 +94,17 @@ test("production SPA fallback keeps API, MCP, assets and non-navigation requests
     spa.headers.get("content-security-policy") ?? "",
     /default-src 'self'/,
   );
+  const homepage = await fetch(address + "/");
+  assert.equal(homepage.status, 200);
+  assert.match(await homepage.text(), /Twiggy Genie test/);
+  const homepageHead = await fetch(address + "/", { method: "HEAD" });
+  assert.equal(homepageHead.status, 200);
+  assert.match(homepageHead.headers.get("content-type") ?? "", /^text\/html/);
+  const homepageJson = await fetch(address + "/", {
+    headers: { Accept: "application/json" },
+  });
+  assert.equal(homepageJson.status, 404);
+  assert.equal((await homepageJson.json()).error.code, "NOT_FOUND");
   for (const path of [
     "/api",
     "/api/eval/token",
