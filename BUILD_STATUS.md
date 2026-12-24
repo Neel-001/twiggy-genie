@@ -1,8 +1,8 @@
 # Build status
 
-**Current checkpoint:** Part 9 partial. The release passed locally. Hosted deployment and independent public verification are pending.
+**Current checkpoint:** Part 9 partial. The release passed locally, and Neon Free is migrated, seeded and verified. Render deployment is pending.
 
-**Hosting decision:** Render Free and Neon Free authorized. Access to the two provider workspaces is pending.
+**Hosting decision:** Render Free and Neon Free authorized. The current Render key lacks `services.read_write`. Hosted Gemini awaits confirmation of the project’s Free tier.
 
 **Date:** 24 December 2026 IST.
 
@@ -150,3 +150,9 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 | Regression              | All 60 unit and PostgreSQL integration tests, typecheck, lint, formatting and production build passed. Gitleaks found zero findings in the prior reachable history. The exact local credential scan also covers the release changes and built assets. |
 | Documentation           | [Deployment and recovery](DEPLOYMENT.md), [walkthrough dossier](WALKTHROUGH.md), [architecture](ARCHITECTURE.md), and [evaluation results](evals/README.md).                                                                                          |
 | External acceptance     | A public URL, hosted Inspector/SDK checks, live quota and availability, and evaluator behavior after cold start remain pending. Delivering a verified live URL is the remaining acceptance gate.                                                      |
+
+### Hosted database checkpoint
+
+- Created a dedicated PostgreSQL 17 project in the verified Neon Free organization. Applied both migrations and confirmed the official counts of 120 restaurants and 3,000 dishes.
+- Confirmed the production image returns a ready response when connected to the hosted database with full TLS verification.
+- Render rejected service creation at the authorization check. No web service or paid resource was created. Public verification awaits a key with services write access.

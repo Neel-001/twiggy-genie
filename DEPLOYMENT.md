@@ -8,6 +8,8 @@ Render Free can take about a minute to wake after 15 idle minutes and has a shar
 
 ## Configure
 
+Render API provisioning requires `services.read_write` in the target workspace. A read-only API key can inspect services and cannot create or configure them. [Render API key scopes](https://render.com/docs/api-keys).
+
 1. Create or select a dedicated Neon Free project. Choose a region near the web service. Use its TLS connection string from the Neon console. Use a direct connection for migrations and a TLS connection for runtime.
 2. Import the official ZIP locally using `npm run data:import`. Give the migration and seed commands the dedicated production `DATABASE_URL` through a secure shell environment. Run `npm run db:migrate` and `npm run db:seed`. The seed upserts only catalogue tables inside a transaction. No dataset files or credentials travel through Git or the image.
 3. Configure Render to build the root `Dockerfile` from the public GitHub repo. Select the **Free** web service instance. Use `/health` for the platform probe. The image runs Node as the non-root `node` user. Render terminates HTTPS and starts the container's configured command. [Render Docker runtime](https://render.com/docs/docker), [Render health checks](https://render.com/docs/health-checks).

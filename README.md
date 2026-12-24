@@ -211,6 +211,6 @@ The original “chicken biryani for two” request first returned recommendation
 
 ## Release and hosting
 
-The Docker image serves the SPA, API, chat and MCP on one port. Local HTTPS release checks passed with a fresh browser, an external MCP SDK client, live Gemini, simulated checkout, and order recovery after a container restart. The public GitHub repository is available. A hosted demo URL is pending access to the approved free hosting accounts.
+The Docker image serves the SPA, API, chat and MCP on one port. Local HTTPS release checks passed with a fresh browser, an external MCP SDK client, live Gemini, simulated checkout, and order recovery after a container restart. The public GitHub repository is available. The dedicated Neon Free database is migrated, seeded and verified. A public demo URL is pending write access to the approved Render Free workspace.
 
 Use Render Free for the application and Neon Free for PostgreSQL. The free app can take about a minute to wake after inactivity, and the database and model have separate quotas. The [deployment and recovery guide](DEPLOYMENT.md) covers server variables, catalogue seeding, HTTPS verification and rollback. [Render free limits](https://render.com/docs/free), [Neon plans](https://neon.com/docs/introduction/plans).
