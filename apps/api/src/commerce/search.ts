@@ -229,12 +229,18 @@ export async function getMenu(
   db: Database,
   userId: string,
   restaurantId: string,
-  filters: MenuFilters,
+  filters: MenuFilters & { dish_id?: string },
 ) {
   const { profile, constraints } = await searchContext(db, userId, filters);
   const restaurant = await db.restaurant.findUnique({
     where: { id: restaurantId, city: profile.city },
-    select: { ...restaurantSelect, dishes: { select: dishSelect } },
+    select: {
+      ...restaurantSelect,
+      dishes: {
+        where: { id: filters.dish_id },
+        select: dishSelect,
+      },
+    },
   });
   if (!restaurant)
     throw new HttpError(

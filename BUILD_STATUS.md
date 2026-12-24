@@ -203,3 +203,9 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - The homepage now serves HTML for plain GET and HEAD requests in the tested source revision. Explicit JSON requests, missing assets, and non-navigation requests to unknown paths retain JSON 404s. The release verifier now checks the homepage with a plain request.
 - Render marked revision `957f94c` live. Plain GET, HEAD, browser GET and catalogue readiness returned 200. An explicit JSON request and an unknown non-navigation path returned 404. An unauthenticated MCP request returned 401.
 - The public release verifier passed evaluator token issuance, discovery of 17 MCP tools, order ownership and safety checks, tracking SSE, and separate approvals for the ₹2,058 flow.
+
+## Exact dish selection
+
+- Choosing a recommendation still prepares editable text. Sending that selection now grounds the exact dish and restaurant through MCP and adds it under existing dietary, allergen, budget, quantity and availability rules without calling Gemini. Conflicting catalogue names are rejected.
+- External MCP clients can optionally filter a menu by dish ID and bind a cart addition to a restaurant ID. Checkout preview and placement remain separate, including the second approval above ₹2,000.
+- All 63 unit and PostgreSQL integration tests passed, along with Chrome, typecheck, lint, formatting, and the production build. The browser test submitted an exact choice with Gemini disabled, verified the cart update, and confirmed no order was created.

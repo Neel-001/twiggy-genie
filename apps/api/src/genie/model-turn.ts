@@ -323,6 +323,7 @@ export async function runModelTurn(options: {
         const modelConstraints = constraintsSchema.parse(
           args.constraints ?? {},
         );
+        args.restaurant_id = target.restaurant_id;
         args.constraints = combineConstraints(constraints, modelConstraints);
         if (quantity) args.quantity = quantity;
       }

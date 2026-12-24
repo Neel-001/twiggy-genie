@@ -36,7 +36,13 @@ export type CartDraft = {
 };
 
 type Edit =
-  | { kind: "add"; dishId: string; quantity: number; constraints?: Constraints }
+  | {
+      kind: "add";
+      dishId: string;
+      restaurantId?: string;
+      quantity: number;
+      constraints?: Constraints;
+    }
   | { kind: "set"; dishId: string; quantity: number; version?: number }
   | { kind: "remove"; dishId: string; version?: number }
   | { kind: "swap"; from: string; to: string }
@@ -262,6 +268,12 @@ export function editCart(db: Database, userId: string, edit: Edit) {
           edit.dishId,
           profile.city,
         );
+        if (edit.restaurantId && nextRestaurant !== edit.restaurantId)
+          throw new HttpError(
+            409,
+            "RESTAURANT_UNAVAILABLE",
+            "This dish is unavailable from the specified restaurant",
+          );
         validateRestaurant(restaurantId, nextRestaurant);
         restaurantId = nextRestaurant;
         setQuantity(

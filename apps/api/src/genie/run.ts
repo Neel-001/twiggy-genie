@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { LanguageModel } from "ai";
-import type { Constraints } from "@twiggy/contracts/commerce";
+import { quantitySchema, type Constraints } from "@twiggy/contracts/commerce";
 import type {
   GenieTurnInput,
   PendingGenieAction,
@@ -9,6 +9,7 @@ import type {
 import {
   cartOutputSchema,
   challengeErrorSchema,
+  menuOutputSchema,
   orderOutputSchema,
   mealSuggestionsOutputSchema,
   usualDishesOutputSchema,
@@ -16,9 +17,10 @@ import {
   profileOutputSchema,
 } from "@twiggy/contracts/mcp";
 import type { z } from "zod";
-import { combineConstraints } from "../commerce/rules.ts";
+import { combineConstraints, issueMessage } from "../commerce/rules.ts";
 import { HttpError } from "../http-error.ts";
 import {
+  exactDishSelection,
   extractConstraints,
   orderQuantity,
   plainReply,
@@ -125,6 +127,70 @@ function presentApproval(
 function readyState(state: Transition, cart: Cart) {
   state.pending = null;
   state.state = cart.items.length ? "CART_READY" : "BROWSING";
+}
+
+function offerRestaurantSwitch(state: Transition, cart: Cart, emit: Emit) {
+  presentApproval(
+    state,
+    { ...approvalFields(), kind: "clear", cartVersion: cart.cart_version },
+    emit,
+  );
+  return "Your cart already has items from another restaurant. Would you like me to clear it before switching?";
+}
+
+async function addSelectedDish(
+  selection: NonNullable<ReturnType<typeof exactDishSelection>>,
+  tools: ToolRun,
+  state: Transition,
+  cart: Cart,
+  emit: Emit,
+) {
+  const { dishId, restaurantId, dishName, restaurantName, quantity } =
+    selection;
+  if (!quantitySchema.safeParse(quantity).success)
+    return "Choose a whole quantity between 1 and 99.";
+  const menu = await read(tools, menuOutputSchema, "get_menu", {
+    ...state.constraints,
+    restaurant_id: restaurantId,
+    dish_id: dishId,
+    include_ineligible: true,
+    quantity,
+  });
+  const dish = menu.dishes.find((candidate) => candidate.dish_id === dishId);
+  if (!dish || menu.restaurant.restaurant_id !== restaurantId)
+    throw new HttpError(404, "NOT_FOUND", "That dish is not on this menu");
+  if (
+    (dishName &&
+      dishName.toLowerCase() !== safeLabel(dish.name, dishId).toLowerCase()) ||
+    (restaurantName &&
+      restaurantName.toLowerCase() !==
+        safeLabel(menu.restaurant.name, restaurantId).toLowerCase())
+  ) {
+    throw new HttpError(
+      409,
+      "SELECTION_MISMATCH",
+      "The names and catalogue IDs do not match. Choose the dish again from its menu.",
+    );
+  }
+  if (!dish.eligible) {
+    const reason = dish.reasons[0] ?? "DISH_UNAVAILABLE";
+    throw new HttpError(409, reason, issueMessage(reason));
+  }
+  if (cart.restaurant && cart.restaurant.restaurant_id !== restaurantId)
+    return offerRestaurantSwitch(state, cart, emit);
+  const updated = await read(tools, cartOutputSchema, "add_to_cart", {
+    dish_id: dishId,
+    restaurant_id: restaurantId,
+    quantity,
+    constraints: state.constraints,
+  });
+  readyState(state, updated);
+  state.constraints = combineConstraints(
+    state.constraints,
+    updated.constraints,
+  );
+  emit({ type: "cart", cart: updated });
+  return cartSummary(updated);
 }
 
 async function applyNewRestrictions(
@@ -353,6 +419,10 @@ export async function runGenie(options: {
   if (pending) await revokePreview(tools, pending);
   readyState(state, cart);
 
+  // An exact selection supplies both catalogue IDs and needs no model interpretation.
+  const selection = exactDishSelection(userText);
+  if (selection) return addSelectedDish(selection, tools, state, cart, emit);
+
   const intent = requestedIntent(userText);
   if (intent === "track" || intent === "cancel") {
     const orderId = explicitOrderId(userText) ?? state.lastOrderId;
@@ -570,14 +640,8 @@ export async function runGenie(options: {
   if (
     generated.failure?.code === "RESTAURANT_SWITCH_REQUIRED" &&
     cart.items.length
-  ) {
-    presentApproval(
-      state,
-      { ...approvalFields(), kind: "clear", cartVersion: cart.cart_version },
-      emit,
-    );
-    return "Your cart already has items from another restaurant. Would you like me to clear it before switching?";
-  }
+  )
+    return offerRestaurantSwitch(state, cart, emit);
   if (generated.options.length) {
     const options = generated.options.slice(0, 3);
     emit({

@@ -96,6 +96,8 @@ Each cart write holds a row lock on its owner. Cart and checkout validation read
 
 Repeating a delivered order is a version-checked cart edit. It reads dish IDs and quantities from the owner’s stored order under the same lock, requires an empty cart, and validates the full batch against current catalogue data and both profile and cart constraints. A stale or unsafe repeat leaves the cart untouched. The cart edit creates no approval or order.
 
+An exact dish selection in Genie uses `get_menu` scoped to one dish and its restaurant, followed by `add_to_cart` with both IDs. Display names, when supplied, must match the catalogue. The cart write checks the restaurant again in the transaction and applies the current profile, conversation constraints, and cart totals. This path runs without a model call and uses the separate checkout and approval flow.
+
 ```mermaid
 sequenceDiagram
   participant Client

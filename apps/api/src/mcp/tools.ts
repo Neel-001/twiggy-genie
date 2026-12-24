@@ -176,7 +176,7 @@ const required = {
   get_menu: tool(
     {
       description:
-        "Get a restaurant's menu by its R-prefixed ID. Returns eligible dishes by default. Set include_ineligible to see annotated dish exclusions without adding anything.",
+        "Get a restaurant's menu by its R-prefixed ID. An optional dish ID filters to one dish. Returns eligible dishes by default. Set include_ineligible to see annotated dish exclusions without adding anything.",
       annotations: read,
     },
     mcpMenuInputSchema,
@@ -188,7 +188,7 @@ const required = {
   add_to_cart: tool(
     {
       description:
-        "Add a dish by D-prefixed ID and increment its quantity (default 1). Optional constraints are retained for this cart and may only narrow active restrictions. This does not place an order.",
+        "Add a dish by D-prefixed ID and increment its quantity (default 1). An optional restaurant ID requires the dish to belong to that restaurant. Optional constraints are retained for this cart and may only narrow active restrictions. This does not place an order.",
       annotations: mutate,
     },
     addItemSchema,
@@ -197,6 +197,7 @@ const required = {
       editCart(db, userId, {
         kind: "add",
         dishId: args.dish_id,
+        restaurantId: args.restaurant_id,
         quantity: args.quantity,
         constraints: args.constraints,
       }),

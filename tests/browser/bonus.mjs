@@ -451,7 +451,7 @@ try {
             {
               dish_id: "D0001",
               name: "Mysore Masala Dosa",
-              restaurant: "Dosa Kitchen",
+              restaurant: "Chaat Hub 1",
               restaurant_id: "R001",
               price: 343,
               eta_minutes: 26,
@@ -471,7 +471,7 @@ try {
     .click();
   assert.equal(
     await demoComposer.inputValue(),
-    "Add Mysore Masala Dosa (D0001) from Dosa Kitchen (R001)",
+    "Add Mysore Masala Dosa (D0001) from Chaat Hub 1 (R001)",
   );
   const cart = await demoPage.evaluate(async () => {
     const response = await fetch("/api/cart");
@@ -479,6 +479,13 @@ try {
   });
   assert.equal(cart.status, 200);
   assert.deepEqual(cart.payload.items, []);
+  await demoPage.unroute("**/api/genie/chat");
+  await send.click();
+  await demoPage.getByText(/^1 × Mysore Masala Dosa .* Total ₹343\./).waitFor();
+  await demoPage
+    .getByRole("button", { name: "Cart · 1 item", exact: false })
+    .waitFor();
+  assert.equal(await db.order.count({ where: { userId: demoOwner } }), 0);
   await demoContext.close();
   console.log(
     "Browser passed voice controls, MCP and tracking, repeat to cart, menu dish focus, guest onboarding, per-chat drafts, stale preview recovery and two-step checkout.",

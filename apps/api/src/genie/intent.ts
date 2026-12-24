@@ -107,6 +107,31 @@ export function catalogueReference(message: string) {
   return { restaurantId, restaurantName, dishId };
 }
 
+export function exactDishSelection(message: string) {
+  const text = message.trim();
+  const ids = /^add (?:(\d+) )?(D\d{4}) from (R\d{3})\.?$/i.exec(text);
+  if (ids)
+    return {
+      dishId: ids[2]!.toUpperCase(),
+      restaurantId: ids[3]!.toUpperCase(),
+      quantity: ids[1] === undefined ? 1 : Number(ids[1]),
+    };
+  const named =
+    /^add (?:(\d+|one|two|three|four|five) )?([^\r\n]{1,160}) \((D\d{4})\) from ([^\r\n]{1,160}) \((R\d{3})\)\.?$/i.exec(
+      text,
+    );
+  if (named) {
+    const amount = named[1]?.toLowerCase() ?? "one";
+    return {
+      dishId: named[3]!.toUpperCase(),
+      restaurantId: named[5]!.toUpperCase(),
+      dishName: named[2],
+      restaurantName: named[4],
+      quantity: numbers.get(amount) ?? Number(amount),
+    };
+  }
+}
+
 export function requestedIntent(message: string) {
   const text = plainReply(message);
   if (

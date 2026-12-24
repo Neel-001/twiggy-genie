@@ -543,6 +543,58 @@ test("missing Gemini configuration and quota errors produce explicit responses w
   assert.equal(await orderCount(owner.userId), 0);
 });
 
+test("exact selection uses authenticated MCP without a provider and still requires checkout review", async (context) => {
+  const base = await serve(context);
+  const owner = await user(base);
+  const send = (message: string, conversationId?: string) =>
+    chat(base, owner.headers, utter(message, conversationId));
+
+  const blocked = await send("Add 1 D0010 from R001");
+  assert.equal(blocked.event("error").code, "ALLERGEN_VIOLATION");
+  const wrongDish = await send("Add Idli (D0001) from Chaat Hub 1 (R001)");
+  assert.equal(wrongDish.event("error").code, "SELECTION_MISMATCH");
+  const conditional = await send(
+    "Add D0001 from R001 only if it costs less than ₹100",
+  );
+  assert.equal(conditional.event("error").code, "MODEL_UNAVAILABLE");
+  const empty = await request(base, "/cart", owner.headers, undefined, "GET");
+  assert.deepEqual((await empty.json()).items, []);
+
+  const added = await send(
+    "Add Mysore Masala Dosa (D0001) from Chaat Hub 1 (R001)",
+  );
+  assert.equal(added.event("error"), undefined);
+  assert.equal(added.event("usage"), undefined);
+  assert.equal(added.event("approval"), undefined);
+  assert.equal(added.event("cart").cart.total, 343);
+  assert.deepEqual(
+    added.events
+      .filter((event) => event.type === "tool" && event.phase === "finished")
+      .map(({ name }) => name),
+    ["view_cart", "get_menu", "add_to_cart"],
+  );
+  assert.equal(await orderCount(owner.userId), 0);
+
+  const preview = await send("Preview my cart", added.id);
+  assert.equal(preview.event("approval").action, "place");
+  const increased = await send(
+    "Add one Mysore Masala Dosa (D0001) from Chaat Hub 1 (R001)",
+    added.id,
+  );
+  assert.equal(increased.event("cart").cart.total, 686);
+  const stale = await send("yes", added.id);
+  assert.match(stale.text, /no approval waiting/i);
+  const overBudget = await send("Add D0001 from R001", added.id);
+  assert.equal(overBudget.event("error").code, "BUDGET_EXCEEDED");
+  assert.equal(await orderCount(owner.userId), 0);
+
+  const freshPreview = await send("Preview my cart", added.id);
+  assert.equal(freshPreview.event("preview").cart.total, 686);
+  const placed = await send("yes", added.id);
+  assert.equal(placed.event("order").order.total, 686);
+  assert.equal(await orderCount(owner.userId), 1);
+});
+
 test("Genie swaps an explicitly requested less-spicy dish and treats quantity questions as read-only", async (context) => {
   const model = provider([
     {

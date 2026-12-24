@@ -389,6 +389,26 @@ test("MCP reads seeded catalogue data and rejects direct unsafe mutations with s
     },
   );
 
+  const exactMenu = result(
+    await invoke(client, "get_menu", {
+      restaurant_id: "R001",
+      dish_id: "D0010",
+      include_ineligible: true,
+    }),
+    menuOutputSchema,
+  );
+  assert.deepEqual(
+    exactMenu.dishes.map(({ dish_id }) => dish_id),
+    ["D0010"],
+  );
+  assert.equal(exactMenu.dishes[0]?.eligible, false);
+  error(
+    await invoke(client, "add_to_cart", {
+      dish_id: "D0001",
+      restaurant_id: "R002",
+    }),
+    "RESTAURANT_UNAVAILABLE",
+  );
   error(
     await invoke(client, "add_to_cart", { dish_id: "D0010" }),
     "ALLERGEN_VIOLATION",

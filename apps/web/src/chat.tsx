@@ -707,7 +707,9 @@ export function ChatPage({
                                   aria-label={`Choose ${dish.name}`}
                                   onClick={() => {
                                     setDraft(
-                                      `Add ${dish.name} (${dish.dish_id}) from ${dish.restaurant ?? "restaurant"} (${dish.restaurant_id})`,
+                                      dish.restaurant
+                                        ? `Add ${dish.name} (${dish.dish_id}) from ${dish.restaurant} (${dish.restaurant_id})`
+                                        : `Add ${dish.dish_id} from ${dish.restaurant_id}`,
                                     );
                                     composer.current?.focus();
                                   }}

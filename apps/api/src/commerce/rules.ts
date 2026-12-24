@@ -247,3 +247,9 @@ export function assertEligible(assessment: ReturnType<typeof assessCart>) {
   const first = assessment.issues[0];
   if (first) throw new HttpError(409, first.code, issueMessages[first.code]);
 }
+
+export function issueMessage(code: string) {
+  return Object.hasOwn(issueMessages, code)
+    ? issueMessages[code as Issue["code"]]
+    : "The dish is unavailable for this order";
+}

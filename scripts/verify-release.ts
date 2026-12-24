@@ -83,6 +83,27 @@ async function orders(token: string) {
     .orders;
 }
 
+async function chat(token: string, message: string, conversation_id?: string) {
+  const events = [];
+  for await (const event of frames(
+    await request("/api/genie/chat", token, {
+      request_id: randomUUID(),
+      message,
+      ...(conversation_id && { conversation_id }),
+    }),
+  ))
+    events.push(event);
+  assert.ok(events.some((event) => event.type === "done"));
+  const failure = events.find((event) => event.type === "error");
+  assert.ok(
+    !failure,
+    typeof failure?.code === "string" && /^[A-Z_]+$/.test(failure.code)
+      ? failure.code
+      : "Chat returned an error",
+  );
+  return events;
+}
+
 async function provision(budget: number) {
   const response = await request(EVAL_TOKEN_PATH, undefined, {
     diet: "veg",
@@ -262,29 +283,39 @@ try {
     `Release checks passed: compiled SPA, readiness, evaluator token, ${advertised.length} MCP tools, order isolation, safety, tracking SSE, and ₹2,058 reconfirmation.`,
   );
 
+  const selectionStarted = performance.now();
+  const selected = await chat(
+    first,
+    "Add Mysore Masala Dosa (D0001) from Chaat Hub 1 (R001)",
+  );
+  const selectionMs = Math.round(performance.now() - selectionStarted);
+  const selectedCart = cartOutputSchema.parse(
+    selected.find((event) => event.type === "cart")?.cart,
+  );
+  assert.deepEqual(
+    selectedCart.items.map(({ dish_id, quantity }) => [dish_id, quantity]),
+    [["D0001", 1]],
+  );
+  assert.deepEqual(
+    selected
+      .filter((event) => event.type === "tool" && event.phase === "finished")
+      .map(({ name }) => name),
+    ["view_cart", "get_menu", "add_to_cart"],
+  );
+  assert.ok(
+    !selected.some((event) =>
+      ["usage", "order", "approval"].includes(String(event.type)),
+    ),
+  );
+  assert.equal((await orders(first)).length, 1);
+  console.log(
+    `Exact dish selection passed in ${selectionMs} ms without a model call or a new order.`,
+  );
+
   if (values["live-model"]) {
     const token = await provision(800);
-    async function chat(message: string, conversation_id?: string) {
-      const events = [];
-      for await (const event of frames(
-        await request("/api/genie/chat", token, {
-          request_id: randomUUID(),
-          message,
-          ...(conversation_id && { conversation_id }),
-        }),
-      ))
-        events.push(event);
-      assert.ok(events.some((event) => event.type === "done"));
-      const failure = events.find((event) => event.type === "error");
-      assert.ok(
-        !failure,
-        typeof failure?.code === "string" && /^[A-Z_]+$/.test(failure.code)
-          ? failure.code
-          : "Chat returned an error",
-      );
-      return events;
-    }
     const firstTurn = await chat(
+      token,
       "Order one Mysore Masala Dosa (D0001) from R001, no peanuts.",
     );
     assert.ok(firstTurn.some((event) => event.type === "usage"));
@@ -306,7 +337,7 @@ try {
         firstTurn.find((event) => event.type === "conversation")
           ?.conversation_id,
       );
-    await chat("yes", conversation);
+    await chat(token, "yes", conversation);
     assert.equal((await orders(token)).length, 1);
     console.log("Live Gemini checkout passed with a separate approval.");
   }

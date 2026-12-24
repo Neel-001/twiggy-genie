@@ -138,6 +138,7 @@ export function commerceRouter(
         await editCart(db, userId, {
           kind: "add",
           dishId: item.dish_id,
+          restaurantId: item.restaurant_id,
           quantity: item.quantity,
           constraints: item.constraints,
         }),
