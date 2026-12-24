@@ -17,6 +17,8 @@ import {
   type Turn,
 } from "./api.ts";
 
+import { VoiceControls } from "./voice.tsx";
+
 const cartTools = new Set([
   "add_to_cart",
   "update_cart_item",
@@ -133,7 +135,14 @@ export function useChat(effects: Effects) {
     const payload: GenieInput = {
       request_id: crypto.randomUUID(),
       ...(activeId.current && { conversation_id: activeId.current }),
-      ...(typeof message === "string" ? { message } : message),
+      ...(typeof message === "string"
+        ? {
+            message,
+            time_zone:
+              Intl.DateTimeFormat().resolvedOptions().timeZone ||
+              "Asia/Kolkata",
+          }
+        : message),
     };
     const abort = new AbortController();
     running.current = abort;
@@ -414,10 +423,17 @@ export function ChatPage({
   openOrders: () => void;
 }) {
   const [draft, setDraft] = useState("");
+  const [voiceLanguage, setVoiceLanguage] = useState("en-IN");
   const [now, setNow] = useState(() => Date.now());
   const bottom = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const lastTurn = chat.turns.at(-1);
+  const latestReply = lastTurn?.events.some((event) => event.type === "done")
+    ? lastTurn.events
+        .filter((event) => event.type === "text_delta")
+        .map((event) => event.delta)
+        .join("")
+    : "";
   const preview = chat.turns
     .flatMap((turn) => turn.events)
     .findLast((event) => event.type === "preview");
@@ -451,10 +467,8 @@ export function ChatPage({
       title: "Browse by budget",
       text: `Show me ${preference} in ${profile.city} within ${cap}${exclude}.`,
     },
-    {
-      title: "Find something quick",
-      text: `Show me ${preference} in ${profile.city} with an ETA within 35 minutes${exclude}.`,
-    },
+    { title: "Meal for right now", text: "What should I eat right now?" },
+    { title: "Your usual dishes", text: "What are my usual dishes?" },
     {
       title: "Try something spicy",
       text: `Suggest spicy ${preference} in ${profile.city} within ${cap}${exclude}.`,
@@ -553,6 +567,23 @@ export function ChatPage({
                               <span>
                                 {money(dish.price)} · {dish.eta_minutes} min
                               </span>
+                              {options.recommendation_reason &&
+                                dish.restaurant_id && (
+                                  <button
+                                    type="button"
+                                    className="quiet"
+                                    disabled={chat.busy}
+                                    aria-label={`Choose ${dish.name}`}
+                                    onClick={() => {
+                                      setDraft(
+                                        `Add ${dish.name} (${dish.dish_id}) from ${dish.restaurant ?? "restaurant"} (${dish.restaurant_id})`,
+                                      );
+                                      composer.current?.focus();
+                                    }}
+                                  >
+                                    Choose
+                                  </button>
+                                )}
                             </li>
                           ))}
                         </ul>
@@ -655,6 +686,19 @@ export function ChatPage({
             </button>
           )}
         </form>
+        <VoiceControls
+          key={chat.id ?? "new"}
+          busy={chat.busy || chat.loading}
+          reply={latestReply}
+          language={voiceLanguage}
+          onLanguageChange={setVoiceLanguage}
+          onTranscript={(text) => {
+            setDraft((current) =>
+              [current.trim(), text].filter(Boolean).join(" ").slice(0, 1600),
+            );
+            composer.current?.focus();
+          }}
+        />
         <p className="fine">
           Review the cart before confirming any simulated order.
         </p>

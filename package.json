@@ -35,7 +35,9 @@
     "db:migrate:test": "node --env-file-if-exists=.env scripts/migrate-test-database.ts",
     "eval": "node --env-file-if-exists=.env scripts/eval.ts",
     "preeval:local": "npm run db:generate",
-    "eval:local": "node --env-file-if-exists=.env scripts/eval-local.ts"
+    "eval:local": "node --env-file-if-exists=.env scripts/eval-local.ts",
+    "pretest:browser": "npm run db:generate",
+    "test:browser": "node --env-file-if-exists=.env tests/browser/bonus.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -46,6 +48,7 @@
     "@types/react-dom": "19.3.0",
     "dotenv": "17.4.2",
     "eslint": "10.17.0",
+    "playwright-core": "1.66.1",
     "prettier": "3.10.3",
     "prisma": "7.10.1",
     "typescript": "6.0.3",

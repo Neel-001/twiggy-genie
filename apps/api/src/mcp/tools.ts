@@ -5,6 +5,8 @@ import {
   declineSchema,
   dishIdSchema,
   mcpMenuInputSchema,
+  mealSuggestionsInputSchema,
+  usualDishesInputSchema,
   orderIdSchema,
   placeOrderSchema,
   replaceConstraintsSchema,
@@ -17,6 +19,8 @@ import {
   challengeErrorSchema,
   declineOutputSchema,
   menuOutputSchema,
+  mealSuggestionsOutputSchema,
+  usualDishesOutputSchema,
   orderOutputSchema,
   previewOutputSchema,
   profileOutputSchema,
@@ -37,7 +41,12 @@ import {
   previewOrder,
   trackOrder,
 } from "../commerce/orders.ts";
-import { getMenu, searchRestaurants } from "../commerce/search.ts";
+import {
+  getMenu,
+  searchRestaurants,
+  suggestMeal,
+  usualDishes,
+} from "../commerce/search.ts";
 import type { Database } from "../db.ts";
 import { HttpError } from "../http-error.ts";
 import { getProfile } from "../profiles/service.ts";
@@ -355,6 +364,28 @@ export const commerceTools = {
       await declinePreview(db, userId, args.confirmation_id);
       return { declined: true as const };
     },
+  ),
+
+  suggest_meal: tool(
+    {
+      description:
+        "Suggest up to three catalogue dishes suited to the current or specified meal, with profile and current cart constraints. Defaults to Asia/Kolkata.",
+      annotations: read,
+    },
+    mealSuggestionsInputSchema,
+    mealSuggestionsOutputSchema,
+    ({ db, userId }, args) => suggestMeal(db, userId, args),
+  ),
+
+  get_usual_dishes: tool(
+    {
+      description:
+        "Read compatible favourites from your last 30 delivered orders. Rank by frequency and recency, optionally scoped to a restaurant. No cart changes.",
+      annotations: read,
+    },
+    usualDishesInputSchema,
+    usualDishesOutputSchema,
+    ({ db, userId }, args) => usualDishes(db, userId, args),
   ),
 
   get_profile: tool(

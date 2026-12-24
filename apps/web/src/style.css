@@ -1285,3 +1285,38 @@ pre {
   min-height: 44px;
   justify-content: flex-start;
 }
+
+.voice-controls {
+  display: grid;
+  gap: 0.23rem;
+}
+
+.voice-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.62rem;
+  flex-wrap: wrap;
+}
+
+.voice-actions label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+}
+
+.voice-actions select {
+  width: auto;
+  font-size: 0.78rem;
+  padding: 0.28rem;
+}
+
+.voice-actions button {
+  min-height: 32px;
+  padding: 0.26rem 0.52rem;
+  font-size: 0.76rem;
+}
+
+.voice-controls > p {
+  font-size: 0.7rem;
+}

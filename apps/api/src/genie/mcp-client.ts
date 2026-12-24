@@ -3,6 +3,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
 import {
   dishIdSchema,
+  mealSchema,
   orderIdSchema,
   quantitySchema,
   restaurantIdSchema,
@@ -38,6 +39,7 @@ const traceFields = {
   restaurant_id: restaurantIdSchema,
   order_id: orderIdSchema,
   quantity: quantitySchema,
+  meal: mealSchema,
 };
 
 export function throwToolError(result: CallToolResult) {

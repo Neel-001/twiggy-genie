@@ -1,10 +1,10 @@
 # Build status
 
-**Current checkpoint:** Part 7 complete, official live evaluations and core regressions verified locally.
+**Current checkpoint:** Part 8 complete, bonus features verified locally.
 
-**Next authorized by NEXT:** Part 8, bonus features and refinement.
+**Next authorized by NEXT:** Part 9, deployment and final verification, subject to separate deployment authorization.
 
-**Date:** 23 December 2026 IST.
+**Date:** 24 December 2026 IST.
 
 ## Part 1 acceptance evidence
 
@@ -126,3 +126,15 @@
 | Reproducibility            | `npm run eval:local -- --all --supplements` runs on the guarded test database. See the [evaluation and core rubric](evals/README.md), [all live attempts](evals/attempts.csv), and [checkout evidence](evals/results.json).                                                                        |
 
 Public deployment and organizer-side verification are scheduled for Part 9. The raw fixtures, local run logs and model credentials stayed out of Git.
+
+## Part 8 acceptance evidence
+
+| Gate              | Evidence                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hinglish          | Live Gemini found three compatible spicy vegetarian options under ₹300. A separate ordering conversation previewed ₹343, interpreted “isko do kar do” as quantity two, previewed ₹686, and placed one order after “haan confirm karo.” The edit and approval used no model tokens.                                                                              |
+| Meal suggestions  | Typed `suggest_meal` returned real dishes for the requested meal and local time while applying existing diet, allergen, budget, availability and delivery rules. Unit tests cover time-zone changes and midnight. The model-free live lookup returned three choices.                                                                                            |
+| Preference memory | Typed `get_usual_dishes` returned a previously delivered dish in a fresh conversation. MCP tests ranked frequency and recency, excluded active and foreign orders, and rechecked current preferences and caps.                                                                                                                                                  |
+| Voice and live UI | Mobile Chrome verified browser speech stop, permission denial, timeout, editable transcription, reply playback controls and unsupported-browser text fallback using simulated speech drivers. The same test rendered a real MCP trace, completed checkout and observed the live Accepted update. Acoustic quality and device permissions depend on the browser. |
+| Regression        | 60 automated tests passed (17 unit and 43 PostgreSQL integration), plus the standalone Chrome smoke test. Clean install, dependency audit, typecheck, lint, formatting and production build passed. All four real Gemini regression samples (1, 8, 11 and 19) passed with zero measured safety violations.                                                      |
+
+Group ordering and weather suggestions were deferred. No new provider or hosted resource was set up.

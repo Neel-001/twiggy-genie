@@ -1,4 +1,11 @@
-import type { MenuFilters, SearchFilters } from "@twiggy/contracts/commerce";
+import {
+  searchSchema,
+  type mealSuggestionsInputSchema,
+  type usualDishesInputSchema,
+  type MenuFilters,
+  type SearchFilters,
+} from "@twiggy/contracts/commerce";
+import type { z } from "zod";
 import type { Database } from "../db.ts";
 import { HttpError } from "../http-error.ts";
 import {
@@ -249,5 +256,146 @@ export async function getMenu(
     restaurant: restaurantView(restaurant),
     dishes: rows.map(candidateView),
     pagination,
+  };
+}
+
+export function mealAt(timeZone: string, at: Date) {
+  const localHour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(at),
+  );
+  const meal: keyof typeof mealPatterns =
+    localHour >= 5 && localHour < 11
+      ? "breakfast"
+      : localHour >= 11 && localHour < 17
+        ? "lunch"
+        : "dinner";
+  return { localHour, meal };
+}
+
+function recommend(candidate: Candidate, restaurant: CatalogueRestaurant) {
+  return {
+    dish_id: candidate.dish_id,
+    name: candidate.name,
+    restaurant_id: restaurant.id,
+    restaurant: restaurant.name,
+    price: candidate.price,
+    eta_minutes: candidate.eta_minutes,
+  };
+}
+
+const breakfast = /\b(?:idli|dosa|upma|medu vada|aloo paratha)\b/i;
+const lunch = /\b(?:rice|thali|biryani|bowl|salad|khichdi|paratha|bhature)\b/i;
+const dinner =
+  /\b(?:biryani|chicken|thali|paneer|masala|dal|noodles|rice|khichdi|curry|rogan josh)\b/i;
+const mealPatterns = { breakfast, lunch, dinner };
+
+export async function suggestMeal(
+  db: Database,
+  userId: string,
+  input: z.output<typeof mealSuggestionsInputSchema>,
+) {
+  const { localHour, meal: inferred } = mealAt(input.time_zone, new Date());
+  const meal = input.meal ?? inferred;
+  const filters = searchSchema.parse(input.constraints ?? {});
+  const { profile, constraints } = await searchContext(db, userId, filters);
+  const available = await db.dish.findMany({
+    where: {
+      restaurant: {
+        city: profile.city,
+        isOpen: true,
+        cuisine: { not: "Desserts" },
+      },
+    },
+    select: dishSelect,
+  });
+  const ranked = available
+    .flatMap((dish) => {
+      if (!mealPatterns[meal].test(dish.name)) return [];
+      const candidate = dishCandidate(dish, profile, constraints, filters);
+      return candidate?.eligible
+        ? [{ candidate, restaurant: dish.restaurant }]
+        : [];
+    })
+    .sort((a, b) => compareCandidates(a.candidate, b.candidate));
+  const shown = new Set<string>();
+  const dishes = [];
+  for (const { candidate, restaurant } of ranked) {
+    const baseName = normalized(candidate.name).replace(/\s*\([^)]*\)$/, "");
+    if (shown.has(baseName)) continue;
+    dishes.push(recommend(candidate, restaurant));
+    shown.add(baseName);
+    if (dishes.length === 3) break;
+  }
+  return { meal, time_zone: input.time_zone, local_hour: localHour, dishes };
+}
+
+export async function usualDishes(
+  db: Database,
+  userId: string,
+  input: z.output<typeof usualDishesInputSchema>,
+) {
+  const filters = searchSchema.parse(input.constraints ?? {});
+  const { profile, constraints } = await searchContext(db, userId, filters);
+  const recent = await db.order.findMany({
+    where: { userId, status: "DELIVERED" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 30,
+    select: { createdAt: true, items: { select: { dishId: true } } },
+  });
+  const history = new Map<string, { count: number; recent: Date }>();
+  for (const order of recent) {
+    for (const { dishId } of order.items) {
+      const entry = history.get(dishId);
+      if (entry) entry.count++;
+      else history.set(dishId, { count: 1, recent: order.createdAt });
+    }
+  }
+  const available = history.size
+    ? await db.dish.findMany({
+        where: {
+          id: { in: [...history.keys()] },
+          restaurant: { city: profile.city, isOpen: true },
+        },
+        select: dishSelect,
+      })
+    : [];
+  const restaurantKey = (name: string) =>
+    normalized(name).replace(/[’']/g, "").replace(/\s+/g, " ").trim();
+  const hint = input.restaurant ? restaurantKey(input.restaurant) : undefined;
+  const ranked = available
+    .flatMap((dish) => {
+      if (
+        hint &&
+        !restaurantKey(dish.restaurant.name).includes(hint) &&
+        normalized(dish.restaurant.id) !== hint
+      )
+        return [];
+      const candidate = dishCandidate(dish, profile, constraints, filters);
+      return candidate?.eligible
+        ? [
+            {
+              candidate,
+              restaurant: dish.restaurant,
+              usage: history.get(dish.id)!,
+            },
+          ]
+        : [];
+    })
+    .sort(
+      (a, b) =>
+        b.usage.count - a.usage.count ||
+        +b.usage.recent - +a.usage.recent ||
+        compareCandidates(a.candidate, b.candidate),
+    );
+  return {
+    has_delivered_orders: recent.length > 0,
+    dishes: ranked.slice(0, 3).map(({ candidate, restaurant, usage }) => ({
+      ...recommend(candidate, restaurant),
+      delivered_count: usage.count,
+    })),
   };
 }

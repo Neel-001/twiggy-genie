@@ -54,7 +54,11 @@ export type GenieEvent =
     }
   | {
       type: "options";
-      dishes: Pick<Dish, "dish_id" | "name" | "price" | "eta_minutes">[];
+      recommendation_reason?: "usual" | "meal";
+      dishes: (Pick<Dish, "dish_id" | "name" | "price" | "eta_minutes"> & {
+        restaurant?: string;
+        restaurant_id?: string;
+      })[];
     }
   | { type: "cart"; cart: Cart }
   | { type: "order"; order: Order }

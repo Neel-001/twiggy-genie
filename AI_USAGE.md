@@ -29,3 +29,7 @@ OpenAI Codex implemented the responsive Genie workspace, account and profile flo
 ## Part 7 · 23 December 2026 IST
 
 OpenAI Codex built and tested the evaluation runner and independent catalogue checks, diagnosed failures against the live service, and added targeted agent and MCP regressions. The evaluation used the existing Gemini 3.5 Flash-Lite configuration for 40 official intents and four supplemental scenarios. Repeat attempts and provider errors are recorded. Deterministic tests use model doubles in a separate suite and are excluded from the live metrics.
+
+## Part 8 · 24 December 2026 IST
+
+OpenAI Codex implemented and tested Hinglish cart handling, time-zone-aware catalogue suggestions, delivered-order preference memory, and browser voice controls. Four official regression intents and the live Hinglish ordering flow used the existing Gemini 3.5 Flash-Lite model. Local Chrome tests simulated browser speech drivers and verified that real chat, MCP traces, checkout and live order updates still worked. Voice uses browser facilities and adds no model provider key.

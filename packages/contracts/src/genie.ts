@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { constraintsSchema } from "./commerce.ts";
+import { constraintsSchema, timeZoneSchema } from "./commerce.ts";
 
 export const genieTurnInput = z
   .strictObject({
@@ -8,6 +8,7 @@ export const genieTurnInput = z
     message: z.string().trim().min(1).max(1600).optional(),
     decision: z.enum(["approve", "decline"]).optional(),
     approval_id: z.uuid().optional(),
+    time_zone: timeZoneSchema.optional(),
   })
   .refine(
     ({ message, decision, approval_id, conversation_id }) =>

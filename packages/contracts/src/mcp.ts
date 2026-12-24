@@ -9,6 +9,7 @@ import {
   confirmationIdSchema,
   constraintsSchema,
   dishIdSchema,
+  mealSchema,
   orderIdSchema,
   quantitySchema,
   restaurantIdSchema,
@@ -159,4 +160,29 @@ export const challengeErrorSchema = toolErrorSchema.extend({
   high_value_confirmation_id: confirmationIdSchema,
   expires_at: timestamp,
   total: money,
+});
+
+const recommendation = dish
+  .pick({
+    dish_id: true,
+    name: true,
+    price: true,
+    eta_minutes: true,
+  })
+  .extend({ restaurant_id: restaurantIdSchema, restaurant: z.string() });
+
+export const mealSuggestionsOutputSchema = z.strictObject({
+  meal: mealSchema,
+  time_zone: z.string(),
+  local_hour: z.number().int().min(0).max(23),
+  dishes: z.array(recommendation).max(3),
+});
+
+export const usualDishesOutputSchema = z.strictObject({
+  has_delivered_orders: z.boolean(),
+  dishes: z
+    .array(
+      recommendation.extend({ delivered_count: z.number().int().positive() }),
+    )
+    .max(3),
 });

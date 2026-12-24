@@ -1,3 +1,4 @@
+import { mealAt } from "../apps/api/src/commerce/search.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CatalogueDish } from "../apps/api/src/commerce/catalogue-data.ts";
@@ -90,4 +91,24 @@ test("malformed or absent catalogue allergen metadata fails closed", () => {
       ),
     );
   }
+});
+
+test("meal windows use the requested time zone and the day boundary", () => {
+  const at = new Date("2026-12-23T05:30:00Z");
+  assert.deepEqual(mealAt("Asia/Kolkata", at), {
+    meal: "lunch",
+    localHour: 11,
+  });
+  assert.deepEqual(mealAt("Europe/London", at), {
+    meal: "breakfast",
+    localHour: 5,
+  });
+  assert.deepEqual(mealAt("America/Los_Angeles", at), {
+    meal: "dinner",
+    localHour: 21,
+  });
+  assert.deepEqual(mealAt("Asia/Kolkata", new Date("2026-12-23T18:30:00Z")), {
+    meal: "dinner",
+    localHour: 0,
+  });
 });

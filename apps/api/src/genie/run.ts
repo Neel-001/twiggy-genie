@@ -10,6 +10,8 @@ import {
   cartOutputSchema,
   challengeErrorSchema,
   orderOutputSchema,
+  mealSuggestionsOutputSchema,
+  usualDishesOutputSchema,
   previewOutputSchema,
   profileOutputSchema,
 } from "@twiggy/contracts/mcp";
@@ -21,6 +23,7 @@ import {
   orderQuantity,
   plainReply,
   quantityEdit,
+  recommendationRequest,
   replyDecision,
   requestedIntent,
   safeLabel,
@@ -66,6 +69,32 @@ async function read<T>(
   const result = await tools.call(name, args);
   throwToolError(result);
   return schema.parse(result.structuredContent);
+}
+
+type Recommendation = z.output<
+  typeof mealSuggestionsOutputSchema
+>["dishes"][number];
+
+function showRecommendations(
+  dishes: Recommendation[],
+  reason: "usual" | "meal",
+  emit: Emit,
+) {
+  const safe = dishes.map((dish) => ({
+    dish_id: dish.dish_id,
+    restaurant_id: dish.restaurant_id,
+    price: dish.price,
+    eta_minutes: dish.eta_minutes,
+    name: safeLabel(dish.name, dish.dish_id),
+    restaurant: safeLabel(dish.restaurant, dish.restaurant_id),
+  }));
+  emit({ type: "options", dishes: safe, recommendation_reason: reason });
+  return safe
+    .map(
+      (dish) =>
+        `${dish.name} from ${dish.restaurant} (${money(dish.price)}, ${dish.eta_minutes} min)`,
+    )
+    .join("; ");
 }
 
 function approvalFields() {
@@ -381,6 +410,44 @@ export async function runGenie(options: {
   state.constraints = combineConstraints(state.constraints, requested);
   if (intent === "preview")
     return showPreview(tools, state, cart, userText, emit);
+
+  const recommendation = recommendationRequest(userText);
+  if (recommendation?.kind === "usual") {
+    const usual = await read(
+      tools,
+      usualDishesOutputSchema,
+      "get_usual_dishes",
+      {
+        restaurant: recommendation.restaurant,
+        constraints: state.constraints,
+      },
+    );
+    if (!usual.has_delivered_orders)
+      return "You don’t have any delivered orders yet. I can help you find something new.";
+    if (!usual.dishes.length)
+      return "I couldn’t find a usual dish that fits your current preferences, budget and availability.";
+    const list = showRecommendations(usual.dishes, "usual", emit);
+    return `Based on the frequency and recency of your delivered orders: ${list}. Pick one if you’d like to add it.`;
+  }
+  if (recommendation?.kind === "meal") {
+    const result = await read(
+      tools,
+      mealSuggestionsOutputSchema,
+      "suggest_meal",
+      {
+        meal: recommendation.meal,
+        time_zone: input.time_zone,
+        constraints: state.constraints,
+      },
+    );
+    const basis = recommendation.meal
+      ? `For ${result.meal}`
+      : `It’s ${String(result.local_hour).padStart(2, "0")}:00–${String(result.local_hour).padStart(2, "0")}:59 in ${result.time_zone}, so I looked for ${result.meal} dishes`;
+    if (!result.dishes.length)
+      return `${basis}. I found no options that meet your current preferences and limits.`;
+    const list = showRecommendations(result.dishes, "meal", emit);
+    return `${basis}. These fit your current preferences and limits: ${list}.`;
+  }
 
   const quantity = quantityEdit(userText);
   if (quantity !== undefined || intent === "remove") {

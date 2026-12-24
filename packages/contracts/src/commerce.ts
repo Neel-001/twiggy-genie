@@ -103,3 +103,31 @@ export const placeOrderSchema = declineSchema.extend({
 export type Constraints = z.infer<typeof constraintsSchema>;
 export type SearchFilters = z.infer<typeof searchSchema>;
 export type MenuFilters = z.infer<typeof menuSchema>;
+
+export const mealSchema = z.enum(["breakfast", "lunch", "dinner"]);
+
+export const timeZoneSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .regex(/^[A-Za-z][A-Za-z0-9_.+-]*(?:\/[A-Za-z0-9_.+-]+)*$/)
+  .refine((zone) => {
+    try {
+      new Intl.DateTimeFormat("en-IN", { timeZone: zone });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Use an IANA time zone");
+
+export const mealSuggestionsInputSchema = z.strictObject({
+  time_zone: timeZoneSchema.default("Asia/Kolkata"),
+  meal: mealSchema.optional(),
+  constraints: constraintsSchema.optional(),
+});
+
+export const usualDishesInputSchema = z.strictObject({
+  restaurant: z.string().trim().min(1).max(100).optional(),
+  constraints: constraintsSchema.optional(),
+});

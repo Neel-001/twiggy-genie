@@ -4,17 +4,17 @@ Twiggy Genie is an India AI Open Round 2 project for simulated food ordering thr
 
 ## Build status
 
-| Feature                                                  | Status                                                          |
-| -------------------------------------------------------- | --------------------------------------------------------------- |
-| Express API, React workspace, health, fixture validation | Part 1 verified locally                                         |
-| M1 Auth, profiles, isolated evaluator users              | Browser and API verified locally with PostgreSQL                |
-| M2 Commerce and order simulator, M5 server guardrails    | REST API verified locally with PostgreSQL                       |
-| M3 Remote MCP                                            | Verified locally with the official SDK client and MCP Inspector |
-| M4 Genie agent and G1 tool-event streaming               | Backend verified locally with Gemini and MCP                    |
-| M4 web app and G3 live tracking                          | Verified in desktop and mobile Chrome with real Gemini and MCP  |
-| M6 End-to-end evaluations                                | 40 official intents run locally against real Gemini and MCP     |
-| G2 Preference memory and bonus features                  | Planned for Part 8                                              |
-| Public application deployment                            | Planned for Part 9                                              |
+| Feature                                                  | Status                                                                |
+| -------------------------------------------------------- | --------------------------------------------------------------------- |
+| Express API, React workspace, health, fixture validation | Part 1 verified locally                                               |
+| M1 Auth, profiles, isolated evaluator users              | Browser and API verified locally with PostgreSQL                      |
+| M2 Commerce and order simulator, M5 server guardrails    | REST API verified locally with PostgreSQL                             |
+| M3 Remote MCP                                            | Verified locally with the official SDK client and MCP Inspector       |
+| M4 Genie agent and G1 tool-event streaming               | Backend verified locally with Gemini and MCP                          |
+| M4 web app and G3 live tracking                          | Verified in desktop and mobile Chrome with real Gemini and MCP        |
+| M6 End-to-end evaluations                                | 40 official intents run locally against real Gemini and MCP           |
+| G2 Preference memory and bonus features                  | Delivered-order memory, meal suggestions, Hinglish, and browser voice |
+| Public application deployment                            | Planned for Part 9                                                    |
 
 For a fresh local test login, open the Vite site in a private window and use **Create an account** with a synthetic email, test address, and a password of at least 12 characters. No email verification is required locally. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
 
@@ -165,7 +165,7 @@ The official SDK integration tests run with `npm run test:db` after migrating th
 | `track_order`        | `order_id`                                                                                                                                    | Current simulated order and timeline                            |
 | `cancel_order`       | `order_id`                                                                                                                                    | Cancelled simulated order and timeline                          |
 
-Supporting tools include `update_cart_item(dish_id, quantity)`, `remove_from_cart(dish_id)`, `swap_cart_item(from_dish_id, to_dish_id)`, `clear_cart(cart_version, confirm_clear)`, `update_cart_constraints(cart_version, confirm_change, constraints)`, `decline_order_preview(confirmation_id)`, and `get_profile()`. The profile tool returns only city, diet, allergens, and budget. Tools operate on the bearer token's owner and accept no user ID override.
+Supporting tools include `update_cart_item(dish_id, quantity)`, `remove_from_cart(dish_id)`, `swap_cart_item(from_dish_id, to_dish_id)`, `clear_cart(cart_version, confirm_clear)`, `update_cart_constraints(cart_version, confirm_change, constraints)`, `decline_order_preview(confirmation_id)`, `get_profile()`, `suggest_meal(time_zone?, meal?, constraints?)`, and `get_usual_dishes(restaurant?, constraints?)`. The profile tool returns only city, diet, allergens, and budget. Tools operate on the bearer token's owner and accept no user ID override.
 
 Display the preview before requesting approval. Use the confirmation ID for the approved cart. For a total above ₹2,000, display the total again and wait for a new explicit user approval before passing the challenge ID with the original confirmation ID.
 
@@ -174,6 +174,8 @@ Display the preview before requesting approval. Use the confirmation ID for the 
 Set `GOOGLE_GENERATIVE_AI_API_KEY` in the ignored root `.env` to a key from Google AI Studio. The server defaults to `GENIE_MODEL=gemini-3.5-flash-lite`. Auth, commerce, and MCP work independently of the model key. Exact approval turns use no model calls. Model-assisted turns use at most three model steps with up to 384 output tokens per step and zero automatic provider retries. [Google AI Studio API keys](https://aistudio.google.com/apikey)
 
 `POST /api/genie/chat` accepts an authenticated browser session with a trusted Origin or a valid bearer token. A chat message includes `request_id` (a client-generated UUID) and `message`. Include the returned `conversation_id` on subsequent turns. An approval action instead includes `request_id`, `conversation_id`, `decision` (`approve` or `decline`), and the current `approval_id` from the stream. Reuse the same request and request ID to replay a completed response without repeating actions.
+
+A message can also carry an IANA `time_zone` for time-of-day suggestions. The default is `Asia/Kolkata`.
 
 The response uses `text/event-stream` with JSON data containing a `type`. Listen for `conversation`, live `tool` events, structured `cart`, `options`, `preview`, `approval`, or `order` events, and a grounded `text_delta` after persistence. `usage` reports aggregated model tokens when available. `error` provides a safe code and message, and `done` carries the turn state. `GET /api/genie/conversations` lists the caller’s recent chats. `GET /api/genie/conversations/:id` returns the caller’s recent turns and any pending, scoped approval reference.
 
@@ -197,3 +199,12 @@ npm run eval:local -- --all --supplements
 ```
 
 The original “chicken biryani for two” request first returned recommendations without a checkout preview. After the quantity fix, the live rerun previewed ₹462 for two portions and placed one simulated order after explicit approval. The high-value case separately verified both approvals at ₹2,058. [Evaluation method, reruns, and core rubric](evals/README.md), [per-attempt results](evals/attempts.csv).
+
+## Local bonus features
+
+- **Hinglish.** Genie can handle mixed English and Hindi for browsing and short cart edits. A live flow found spicy vegetarian options under ₹300 without listed peanuts, changed a cart to two portions with “isko do kar do,” and placed the ₹686 simulated order after a separate “haan confirm karo.” Coverage is limited to the tested phrasing and confirmation variants.
+- **Time-of-day suggestions.** “What should I eat right now?” uses the browser’s time zone, with Asia/Kolkata as the default. Genie explains the meal window and suggests current eligible catalogue dishes at their real prices and ETAs. Explicit breakfast, lunch, or dinner requests can override the inferred period.
+- **Usual dishes.** “What’s my usual from Chaat Hub 1?” ranks dishes from the signed-in user’s last 30 delivered orders by frequency and recency. It rechecks current restrictions, city, cap, and availability. Choosing a suggestion fills an editable draft.
+- **Voice.** Use the microphone on a supported browser and select English (India) or Hindi (India). Recognition fills the editable composer, and sending requires a separate action. Reply playback is opt-in and can be muted. The app does not store audio. The browser or operating system may process speech online, and availability depends on browser, permissions, and voices. Group ordering and weather suggestions remain unimplemented. [Web Speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition), [Web Speech synthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis).
+
+`npm run test:browser` uses the dedicated PostgreSQL test database and Chrome or Chromium. Set `BROWSER_BIN` if an existing browser executable is required. It uses simulated browser speech drivers to verify transcription review, denial, timeout, playback controls and the text fallback. Chat, the displayed MCP trace, checkout and live order status use the real app. The Part 8 live regression subset covered official cases 1, 8, 11, and 19. All four passed with zero measured safety violations. Neither meal suggestions nor usual-dish lookup consumed model tokens in the live verification.

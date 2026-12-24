@@ -690,3 +690,39 @@ test("a grounded explicit dish ID can reach a high-value preview when the model 
   assert.equal(turn.event("preview").requires_additional_confirmation, true);
   assert.equal(await orderCount(owner.userId), 0);
 });
+
+test("meal and usual requests use live MCP reads without a model or cart mutation", async (context) => {
+  const base = await serve(context);
+  const owner = await user(base);
+  const meal = await chat(base, owner.headers, {
+    ...utter("Show me breakfast under 450"),
+    time_zone: "Asia/Kolkata",
+  });
+  assert.equal(meal.event("options").recommendation_reason, "meal");
+  assert.ok(
+    meal.events.some(
+      (event) =>
+        event.name === "suggest_meal" && event.phase === "finished" && event.ok,
+    ),
+  );
+  assert.ok(
+    meal
+      .event("options")
+      .dishes.every((dish: { price: number }) => dish.price < 450),
+  );
+  const blind = await chat(
+    base,
+    owner.headers,
+    utter("What are my usual dishes?", meal.id),
+  );
+  assert.match(blind.text, /don’t have any delivered orders/);
+  assert.ok(
+    blind.events.some(
+      (event) =>
+        event.name === "get_usual_dishes" &&
+        event.phase === "finished" &&
+        event.ok,
+    ),
+  );
+  assert.equal(await orderCount(owner.userId), 0);
+});

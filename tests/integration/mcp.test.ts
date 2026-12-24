@@ -17,6 +17,8 @@ import {
   cartOutputSchema,
   challengeErrorSchema,
   menuOutputSchema,
+  mealSuggestionsOutputSchema,
+  usualDishesOutputSchema,
   orderOutputSchema,
   previewOutputSchema,
   profileOutputSchema,
@@ -183,7 +185,7 @@ test("an official Streamable HTTP client initializes and discovers typed canonic
   assert.equal(client.getServerVersion()?.name, "twiggy-genie");
   assert.equal(client.getServerCapabilities()?.tools?.listChanged, false);
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 15);
+  assert.equal(tools.length, 17);
   assert.equal(new Set(tools.map(({ name }) => name)).size, tools.length);
   for (const name of REQUIRED_MCP_TOOLS) {
     const found = tools.find((tool) => tool.name === name);
@@ -680,4 +682,138 @@ test("MCP returns a typed high-value challenge and requires a separate valid sec
   );
 
   assert.equal(await db.order.count({ where: { userId: identity.userId } }), 1);
+});
+
+test("typed meal suggestions honor profile exclusions, time zone, and explicit caps", async (context) => {
+  const account = await user();
+  const client = await connect(context, account.authorization);
+  const meal = result(
+    await invoke(client, "suggest_meal", {
+      meal: "breakfast",
+      time_zone: "Asia/Kolkata",
+      constraints: { max_total: 350, exclude_allergens: ["dairy"] },
+    }),
+    mealSuggestionsOutputSchema,
+  );
+  assert.equal(meal.meal, "breakfast");
+  assert.equal(meal.time_zone, "Asia/Kolkata");
+  assert.ok(meal.dishes.length);
+  for (const option of meal.dishes) {
+    const dish = await db.dish.findUniqueOrThrow({
+      where: { id: option.dish_id },
+      include: { restaurant: true },
+    });
+    assert.equal(dish.restaurant.city, "Bengaluru");
+    assert.equal(dish.restaurant.isOpen, true);
+    assert.equal(dish.vegType, "veg");
+    assert.ok(
+      !dish.allergens.some((label) => label === "peanut" || label === "dairy"),
+    );
+    assert.ok(option.price <= 350);
+    assert.match(option.name, /idli|dosa|upma|medu vada|aloo paratha/i);
+  }
+  error(
+    await invoke(client, "suggest_meal", { time_zone: "Invalid/Timezone" }),
+    "INVALID_INPUT",
+  );
+  assert.equal(
+    result(await invoke(client, "view_cart"), cartOutputSchema).items.length,
+    0,
+  );
+});
+
+test("usual dishes rank owned delivered orders and recheck current safety", async (context) => {
+  const identity = await user();
+  const outsider = await user();
+  const owner = await connect(context, identity.authorization);
+  const other = await connect(context, outsider.authorization);
+
+  async function placeDish(dish: string) {
+    const preview = await ready(owner, dish);
+    return result(
+      await invoke(owner, "place_order", {
+        confirmation_id: preview.confirmation_id,
+      }),
+      orderOutputSchema,
+    );
+  }
+  const historical = [
+    await placeDish("D0001"),
+    await placeDish("D0001"),
+    await placeDish("D0005"),
+  ];
+  const active = await placeDish("D0005");
+  for (const [index, order] of historical.entries()) {
+    const time = new Date(Date.now() - (90_000 - index * 1000));
+    await db.order.update({
+      where: { id: order.order_id },
+      data: {
+        createdAt: time,
+        events: {
+          updateMany: {
+            where: { status: "PLACED" },
+            data: { occurredAt: time },
+          },
+        },
+      },
+    });
+    assert.equal(
+      result(
+        await invoke(owner, "track_order", { order_id: order.order_id }),
+        orderOutputSchema,
+      ).status,
+      "DELIVERED",
+    );
+  }
+  const memory = (client: Client, args?: Record<string, unknown>) =>
+    invoke(client, "get_usual_dishes", args).then((value) =>
+      result(value, usualDishesOutputSchema),
+    );
+  assert.deepEqual(
+    (await memory(owner)).dishes.map(({ dish_id, delivered_count }) => [
+      dish_id,
+      delivered_count,
+    ]),
+    [
+      ["D0001", 2],
+      ["D0005", 1],
+    ],
+  );
+  assert.deepEqual(await memory(other), {
+    has_delivered_orders: false,
+    dishes: [],
+  });
+  assert.deepEqual(
+    (await memory(owner, { restaurant: "Missing Cafe" })).dishes,
+    [],
+  );
+  assert.deepEqual(
+    (await memory(owner, { constraints: { max_total: 0 } })).dishes,
+    [],
+  );
+  assert.deepEqual(
+    (await memory(owner, { restaurant: "chaat hub 1" })).dishes.map(
+      ({ restaurant_id }) => restaurant_id,
+    ),
+    ["R001", "R001"],
+  );
+
+  await db.profile.update({
+    where: { userId: identity.userId },
+    data: { diet: "jain" },
+  });
+  assert.ok(
+    !(await memory(owner)).dishes.some(({ dish_id }) => dish_id === "D0001"),
+  );
+  assert.equal(
+    result(
+      await invoke(owner, "track_order", { order_id: active.order_id }),
+      orderOutputSchema,
+    ).status,
+    "PLACED",
+  );
+  assert.equal(
+    result(await invoke(owner, "view_cart"), cartOutputSchema).items.length,
+    0,
+  );
 });

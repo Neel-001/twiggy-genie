@@ -24,7 +24,14 @@ export type Transition = {
 
 function turnFingerprint(input: GenieTurnInput) {
   return createHash("sha256")
-    .update(JSON.stringify([input.message, input.decision, input.approval_id]))
+    .update(
+      JSON.stringify([
+        input.message,
+        input.decision,
+        input.approval_id,
+        ...(input.time_zone ? [input.time_zone] : []),
+      ]),
+    )
     .digest("hex");
 }
 

@@ -38,13 +38,13 @@ export function plainReply(text: string) {
 export function replyDecision(message: string) {
   const normalized = plainReply(message);
   if (
-    /^(yes(?: please)?|confirm(?: order)?|place (?:it|the order)|go ahead|approve|haan(?: please| confirm karo| kar do)?|ha(?:an)? kar do|ji haan|theek hai)$/.test(
+    /^(yes(?: please)?|confirm(?: order)?|place (?:it|the order)|go ahead|approve|haan(?: please| confirm karo| kar do)?|ha(?:an)? kar do|ji haan|theek hai|हाँ|हां|हाँ कर दो|हां कर दो)$/.test(
       normalized,
     )
   )
     return "approve";
   if (
-    /^(no(?: thanks)?|decline|don't order|do not order|cancel (?:that|the) preview|nahi(?:n)?|mat karo)$/.test(
+    /^(no(?: thanks)?|decline|don't order|do not order|cancel (?:that|the) preview|nahi(?:n)?|mat karo|नहीं|मत करो)$/.test(
       normalized,
     )
   )
@@ -69,7 +69,9 @@ const numbers = new Map([
   ["paanch", 5],
 ]);
 export function quantityEdit(message: string) {
-  const match = plainReply(message).match(
+  const text = plainReply(message);
+  if (/\b(?:mat|nahin?)\s+(?:karo|karna|kar do)\b/.test(text)) return undefined;
+  const match = text.match(
     /^(?:(?:yes|haan)[, ]+but\s+)?(?:please\s+)?(?:make (?:it|them)|set (?:it|the quantity) to|change (?:it|the quantity) to|quantity(?: to)?|isko|ise)\s+(\d+|one|two|three|four|five|ek|do|teen|chaar|paanch)\b/i,
   );
   const value = match?.[1]?.toLowerCase();
@@ -178,7 +180,7 @@ export function extractConstraints(message: string): Constraints {
     /\b(under|below|less than|up to|at most|within|budget(?: of| is| to)?|max(?:imum)?(?: budget)?)[\s:]*[₹ ]*(?:rs\.?\s*)?([\d,]+(?:\.\d{1,2})?)(?![\d,.])\b(?!\s*(?:minutes?|mins?|hours?|calories?)\b)/i,
   );
   const hinglish = text.match(
-    /(?:₹\s*)?([\d,]+(?:\.\d{1,2})?)\s*(?:rupees?|rs\.?)?\s*(?:ke andar|se kam)\b/,
+    /(?:₹\s*)?([\d,]+(?:\.\d{1,2})?)\s*(?:rupees?|rupaye|rs\.?)?\s*(?:ke andar|se kam)\b/,
   );
   const budget = Number(
     (amount?.[2] ?? hinglish?.[1] ?? "").replaceAll(",", "") || NaN,
@@ -206,9 +208,10 @@ export function extractConstraints(message: string): Constraints {
     )
     .map(([label]) => label);
   if (exclusions.length) constraints.exclude_allergens = exclusions;
-  if (/\b(?:mild|not spicy|no spice)\b/.test(text)) constraints.spice_max = 2;
+  if (/\b(?:mild|not spicy|no spice|kam teekha|kam tikha)\b/.test(text))
+    constraints.spice_max = 2;
   else if (
-    /\bspicy\b/.test(text) &&
+    /\b(?:spicy|teekha|tikha)\b/.test(text) &&
     !/\b(?:less|lesser|lower|milder)\s+spicy\b/.test(text)
   )
     constraints.spice_min = 3;
@@ -227,4 +230,36 @@ export function safeLabel(value: string, fallback: string) {
   )
     ? fallback
     : value.slice(0, 160);
+}
+
+export function recommendationRequest(message: string) {
+  const text = plainReply(message);
+  if (/\b(?:my usual(?: order)?|my favou?rites|mera usual)\b/.test(text)) {
+    const restaurant = text.match(/\bfrom\s+([^,;.!?]{1,100})$/)?.[1]?.trim();
+    return { kind: "usual" as const, restaurant };
+  }
+  const askMeal =
+    /^(?:please )?(?:suggest (?:a )?meal(?: for (?:right )?now)?|what (?:should|can) i eat(?: right)? now|what fits the time of day)$/.test(
+      text,
+    );
+  const meal =
+    !/\b(?:from|at)\b/.test(text) &&
+    text.match(
+      /^(?:please )?(?:suggest|show me|recommend) (?:a |some )?(breakfast|lunch|dinner)(?:\b|$)/,
+    )?.[1];
+  if (
+    askMeal ||
+    meal === "breakfast" ||
+    meal === "lunch" ||
+    meal === "dinner"
+  ) {
+    return {
+      kind: "meal" as const,
+      meal:
+        meal === "breakfast" || meal === "lunch" || meal === "dinner"
+          ? meal
+          : undefined,
+    };
+  }
+  return undefined;
 }
