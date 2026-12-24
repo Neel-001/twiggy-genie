@@ -1,6 +1,6 @@
 # Build status
 
-**Current checkpoint:** Render Free serves the verified application revision `4e4047c`, including guest onboarding, repeat-to-cart, catalogue navigation, chat and checkout improvements, and order-specific tracking.
+**Current checkpoint:** Render Free serves application revision `957f94c` with the homepage compatibility fix. Revision `4e4047c` established the public browser and Gemini evaluation baseline.
 
 **Hosting decision:** Render Free and Neon Free are active in Frankfurt. Hosted Gemini 3.5 Flash-Lite uses the confirmed Free-tier Google project.
 
@@ -201,4 +201,5 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 
 - Live browser-style homepage requests and catalogue readiness returned 200. The MCP endpoint rejected an unauthenticated request with 401. A plain request with a wildcard Accept header returned 404 at the homepage.
 - The homepage now serves HTML for plain GET and HEAD requests in the tested source revision. Explicit JSON requests, missing assets, and non-navigation requests to unknown paths retain JSON 404s. The release verifier now checks the homepage with a plain request.
-- The homepage fix is queued for the next approved Render deployment.
+- Render marked revision `957f94c` live. Plain GET, HEAD, browser GET and catalogue readiness returned 200. An explicit JSON request and an unknown non-navigation path returned 404. An unauthenticated MCP request returned 401.
+- The public release verifier passed evaluator token issuance, discovery of 17 MCP tools, order ownership and safety checks, tracking SSE, and separate approvals for the ₹2,058 flow.
