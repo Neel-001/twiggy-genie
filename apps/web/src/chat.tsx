@@ -503,7 +503,7 @@ export function ChatPage({
   profile: Profile;
   cart: Cart | null;
   order: Order | undefined;
-  openOrders: () => void;
+  openOrders: (orderId: string) => void;
 }) {
   const { draft, setDraft } = chat;
   const [voiceLanguage, setVoiceLanguage] = useState("en-IN");
@@ -757,7 +757,11 @@ export function ChatPage({
               <strong>{statusLabel(order.status)}</strong>
               <span> · Order {order.order_id.slice(0, 8)}</span>
             </div>
-            <button type="button" className="quiet" onClick={openOrders}>
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => openOrders(order.order_id)}
+            >
               View tracking →
             </button>
           </section>

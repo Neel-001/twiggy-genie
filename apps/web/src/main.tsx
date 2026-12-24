@@ -43,6 +43,7 @@ function Workspace({
   const [cartError, setCartError] = useState("");
   const [actionError, setActionError] = useState("");
   const [cartBusy, setCartBusy] = useState(false);
+  const [trackingOrderId, setTrackingOrderId] = useState<string>();
   const [signingOut, setSigningOut] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const locking = useRef(false);
@@ -276,7 +277,8 @@ function Workspace({
             profile={profile}
             cart={cart}
             order={shownOrder}
-            openOrders={() => {
+            openOrders={(orderId) => {
+              setTrackingOrderId(orderId);
               location.hash = "orders";
             }}
           />
@@ -294,6 +296,7 @@ function Workspace({
           <OrdersPage
             feed={feed}
             cart={cart}
+            initialOrderId={trackingOrderId}
             busy={cartBusy || chat.busy}
             repeat={(orderId, version) =>
               mutate("/orders/" + orderId + "/repeat", "POST", {

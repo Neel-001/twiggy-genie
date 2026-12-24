@@ -1,6 +1,6 @@
 # Build status
 
-**Current checkpoint:** Part 9 deployed and verified, including hosted Gemini. The queued release adds guest onboarding, repeat-to-cart, catalogue navigation, and improvements to chat and checkout.
+**Current checkpoint:** Part 9 deployed and verified, including hosted Gemini. The next Render release includes guest onboarding, repeat-to-cart, catalogue navigation, chat and checkout improvements, and order-specific tracking.
 
 **Hosting decision:** Render Free and Neon Free are active in Frankfurt. Hosted Gemini 3.5 Flash-Lite uses the confirmed Free-tier Google project.
 
@@ -185,4 +185,11 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - Drafts are kept in memory per chat, including when moving between Genie, Explore and Orders. Choosing a dish prepares text for review. Reading earlier replies during a turn keeps the scroll position.
 - Checkout groups the total and ETA and focuses the active review when the reader is following the latest turn. Expired or changed previews can be refreshed from the review itself. Orders above ₹2,000 visibly distinguish the first approval from final confirmation.
 - All 62 unit and PostgreSQL integration tests passed, along with typecheck, lint, formatting and the production build. Desktop and mobile Chrome validated the workspace, draft recovery, stale-preview refresh, and a ₹2,058 checkout that created exactly one high-value order after the separate second approval.
-- Render deployment is queued until the owner authorizes it.
+- The owner authorized the Render Free redeploy after the release audit and GitHub push.
+
+## Release audit
+
+- The README now starts with the public demo, evaluator connection, and readiness link. Local development and production HTTPS setup are documented separately.
+- **View tracking** in Genie now opens the order shown on the live tracking card, including when a newer cancelled order is first in the history.
+- The browser regression now exercises the microphone timeout with a virtual clock. Formatting and lint ignore generated release artifacts.
+- All 62 unit and PostgreSQL integration tests, Chrome, typecheck, lint, formatting, and the production build passed. Required documentation links were checked and the Git history scan found no exact local credential matches.

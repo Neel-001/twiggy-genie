@@ -85,6 +85,7 @@ try {
   });
 
   const page = await context.newPage();
+  await page.clock.install();
   page.setDefaultTimeout(12_000);
   let chats = 0;
   const errors = [];
@@ -121,9 +122,10 @@ try {
     .getByText("Microphone permission is unavailable.", { exact: false })
     .waitFor();
   await mic.click();
-  await page
-    .getByText("Listening timed out.", { exact: false })
-    .waitFor({ timeout: 21_000 });
+  await page.getByRole("button", { name: "Stop listening" }).waitFor();
+  await page.clock.fastForward(19_000);
+  await page.getByText("Listening timed out.", { exact: false }).waitFor();
+  await page.clock.setSystemTime(Date.now());
   await page.getByLabel("Voice language").selectOption("hi-IN");
   await mic.click();
   assert.equal(
@@ -336,6 +338,41 @@ try {
     }),
     1,
   );
+  const activeOrder = await db.order.findFirstOrThrow({
+    where: { userId: orderOwner.id, totalPaise: 205_800 },
+    select: { id: true },
+  });
+  const cancelledOrder = await page.evaluate(async () => {
+    async function post(path, body) {
+      const response = await fetch("/api" + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok)
+        throw new Error("Order fixture failed: " + response.status);
+      return response.json();
+    }
+    await post("/cart/items", { dish_id: "D0001" });
+    const preview = await post("/cart/preview", {});
+    const order = await post("/orders", {
+      confirmation_id: preview.confirmation_id,
+    });
+    return post(`/orders/${order.order_id}/cancel`, {});
+  });
+  assert.equal(cancelledOrder.status, "CANCELLED");
+  await navToggle.click();
+  await page.getByRole("link", { name: "Orders", exact: true }).click();
+  await page.getByRole("button", { name: /Cancelled/ }).waitFor();
+  await navToggle.click();
+  await page.getByRole("link", { name: "Genie", exact: true }).click();
+  await live.getByRole("button", { name: /View tracking/ }).click();
+  await page
+    .getByRole("heading", {
+      name: "Order " + activeOrder.id.slice(0, 8),
+      exact: true,
+    })
+    .waitFor();
   await context.close();
 
   const unsupported = await browser.newContext();

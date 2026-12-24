@@ -2,6 +2,10 @@
 
 Twiggy Genie is an India AI Open Round 2 project for simulated food ordering through a web assistant and a remote MCP server.
 
+## Try the live release
+
+Open the [hosted app](https://twiggy-genie-neel.onrender.com/) in a fresh browser and choose **Try demo**. Ask “What should I eat right now?” to see suggestions and the MCP trace. For an evaluator client, send the profile JSON to [`POST /api/eval/token`](#authentication-and-profiles) on the hosted origin, then connect over Streamable HTTP at [`/mcp`](https://twiggy-genie-neel.onrender.com/mcp) with the returned bearer token. [Catalogue readiness](https://twiggy-genie-neel.onrender.com/api/ready) can take a moment when the Free service wakes up.
+
 ## Build status
 
 | Feature                                                  | Status                                                                |
@@ -42,10 +46,9 @@ npm run lint
 npm run format:check
 npm test
 npm run build
-APP_ORIGINS=https://genie.example.test npm start
 ```
 
-With the production build running, Express serves the SPA and HTTP routes at the same origin. Set `APP_ORIGINS` to the actual HTTPS browser origin on a deployed host. The dataset tests require the imported ZIP, which stays local. See [dataset provenance and integrity report](data/README.md).
+Use `npm run dev` for the local browser workflow. The production build serves the SPA and HTTP routes on one origin. `npm start` requires an HTTPS hostname matching `APP_ORIGINS`, with HTTPS provided by the deployment or a local TLS reverse proxy. The dataset tests require the imported ZIP, which stays local. See [deployment and recovery](DEPLOYMENT.md) and [dataset provenance and integrity](data/README.md).
 
 ## Competition interface
 
@@ -66,11 +69,11 @@ The required MCP tools are `search_restaurants`, `get_menu`, `add_to_cart`, `vie
 
 Send `Content-Type: application/json` for signup, login, profile updates, and evaluator provisioning. Browser signup, login, demo and logout require the SPA's exact `Origin`. Account cookies expire after seven days. Demo sessions have separate carts and chat history and start with a vegetarian Bengaluru profile, peanut exclusion, and an ₹800 budget. Passwords for signup require at least 12 characters and accept up to 128 UTF-8 bytes. Signup and login share a limit of 16 requests per source IP per minute. Demo provisioning allows six per source IP per minute. The evaluator endpoint allows 120 per source IP per minute. Limits apply per server process.
 
-Obtain a local evaluator token with this request. The response token expires after two hours. Use `Authorization: Bearer <token>` at `/mcp` or on `GET /api/profile`.
+Obtain an evaluator token with this request. The response token expires after two hours. Use `Authorization: Bearer <token>` at `/mcp` or on `GET /api/profile`. For local development, substitute `http://127.0.0.1:3000` for the hosted origin.
 
 ```sh
 curl --fail-with-body --json '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' \
-  http://127.0.0.1:3000/api/eval/token
+  https://twiggy-genie-neel.onrender.com/api/eval/token
 ```
 
 Omitting the budget sets it to ₹500. An explicit zero is valid. The maximum is ₹100,000 with up to two decimal places. The accepted diet spellings are `veg`, `jain`, `eggetarian`, and `nonveg`. City capitalization, Bangalore, and supported aliases such as peanuts and tree nuts normalize to canonical values. Unsupported city or allergen values receive an error. Coordinates use WGS84 and must be supplied as a pair or cleared together with JSON null values.

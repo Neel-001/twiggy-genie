@@ -109,17 +109,19 @@ const lifecycle = [
 export function OrdersPage({
   feed,
   cart,
+  initialOrderId,
   busy: cartBusy,
   repeat,
 }: {
   feed: ReturnType<typeof useOrders>;
   cart: Cart | null;
+  initialOrderId?: string;
   busy: boolean;
   repeat: (orderId: string, cartVersion: number) => Promise<boolean>;
 }) {
   const [older, setOlder] = useState<Orders | null>(null);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(initialOrderId ?? "");
   const [cancelling, setCancelling] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
