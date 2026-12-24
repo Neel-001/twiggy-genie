@@ -1,6 +1,6 @@
 # Build status
 
-**Current checkpoint:** Part 9 deployed and verified, including hosted Gemini. Post-release work adds guest onboarding, clearer chat feedback, repeat-to-cart, and catalogue navigation.
+**Current checkpoint:** Part 9 deployed and verified, including hosted Gemini. The queued release adds guest onboarding, repeat-to-cart, catalogue navigation, and improvements to chat and checkout.
 
 **Hosting decision:** Render Free and Neon Free are active in Frankfurt. Hosted Gemini 3.5 Flash-Lite uses the confirmed Free-tier Google project.
 
@@ -178,3 +178,11 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - Explore search results now link directly to the matching dish in its full menu. The browser highlights the dish and moves keyboard focus to the card.
 - All 17 unit and 45 PostgreSQL integration tests, the mobile Chrome regression, typecheck, lint, formatting and the production build passed.
 - The changes are for the next approved Render redeploy. They require no database migration or additional provider.
+
+## Chat and checkout presentation
+
+- Suggestion cards make dishes, restaurants, prices and delivery estimates easier to compare. The MCP trace stays available underneath each answer.
+- Drafts are kept in memory per chat, including when moving between Genie, Explore and Orders. Choosing a dish prepares text for review. Reading earlier replies during a turn keeps the scroll position.
+- Checkout groups the total and ETA and focuses the active review when the reader is following the latest turn. Expired or changed previews can be refreshed from the review itself. Orders above ₹2,000 visibly distinguish the first approval from final confirmation.
+- All 62 unit and PostgreSQL integration tests passed, along with typecheck, lint, formatting and the production build. Desktop and mobile Chrome validated the workspace, draft recovery, stale-preview refresh, and a ₹2,058 checkout that created exactly one high-value order after the separate second approval.
+- Render deployment is queued until the owner authorizes it.

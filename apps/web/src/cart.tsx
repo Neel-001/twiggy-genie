@@ -91,7 +91,14 @@ export function CartPanel({
               ⌑
             </span>
             <strong>Your cart is empty</strong>
-            <p>Ask Genie or browse a menu to add something.</p>
+            <p>Ask Genie to find something or pick a dish from a menu.</p>
+            <a
+              className="secondary button-link"
+              href="#explore"
+              onClick={() => setOpen(false)}
+            >
+              Browse menus
+            </a>
           </div>
         )}
         {cart && !!items.length && (

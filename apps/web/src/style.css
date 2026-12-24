@@ -632,7 +632,7 @@ small,
 }
 .prompt-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.68rem;
 }
 .prompt-grid button {
@@ -641,7 +641,6 @@ small,
   align-content: start;
   text-align: left;
   padding: 0.9rem;
-  min-height: 111px;
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 13px;
@@ -751,9 +750,40 @@ pre {
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 0.35rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.55rem;
 }
-.chat-options li,
+.chat-options li {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 0.55rem;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 0.7rem;
+}
+.option-dish,
+.option-details {
+  display: grid;
+  gap: 0.12rem;
+}
+.option-dish strong {
+  font-size: 0.93rem;
+  line-height: 1.3;
+}
+.option-dish span,
+.option-details span {
+  color: var(--muted);
+  font-size: 0.79rem;
+}
+.option-details strong {
+  color: var(--accent-dark);
+  font-variant-numeric: tabular-nums;
+}
+.chat-options .secondary {
+  justify-self: start;
+  min-height: 38px;
+}
 .review li {
   display: flex;
   flex-wrap: wrap;
@@ -785,17 +815,40 @@ pre {
 }
 .review {
   display: grid;
-  gap: 0.63rem;
-  margin: 0.7rem 0;
-  padding: 1rem;
+  gap: 0.72rem;
+  margin: 0.85rem 0 0.25rem;
+  padding: clamp(0.85rem, 2vw, 1.25rem);
   border-color: #dab39c;
+  scroll-margin-block: 0.65rem;
+  box-shadow: var(--shadow);
+}
+.review-restaurant {
+  font-weight: 700;
+}
+.review-totals {
+  display: flex;
+  gap: 0.55rem 1.35rem;
+  flex-wrap: wrap;
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  background: #f8ebde;
+}
+.review-totals > div {
+  display: grid;
+}
+.review-totals span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.review-totals strong {
+  font-size: 1.12rem;
+  font-variant-numeric: tabular-nums;
 }
 .review ul,
 .order-items {
   list-style: none;
   padding: 0;
 }
-.review-total,
 .cart-total {
   border-top: 1px solid var(--line);
   padding-top: 0.55rem;
@@ -857,6 +910,9 @@ pre {
   color: var(--muted);
   font-size: 0.84rem;
   margin-top: 0.24rem;
+}
+.cart-empty .button-link {
+  margin-top: 0.72rem;
 }
 .cart-restaurant {
   font-size: 0.89rem;
@@ -1123,9 +1179,6 @@ pre {
   .cart-content {
     padding-inline: 0.75rem;
   }
-  .prompt-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
-  }
   .order-layout {
     grid-template-columns: 1fr;
   }
@@ -1224,7 +1277,7 @@ pre {
     place-items: start center;
   }
   .chat-hero {
-    min-height: 230px;
+    min-height: 195px;
     border-radius: 16px;
     align-items: start;
   }
@@ -1244,7 +1297,6 @@ pre {
     margin-top: 0.85rem;
   }
   .prompt-grid {
-    grid-template-columns: 1fr;
     gap: 0.38rem;
   }
   .prompt-grid button {
@@ -1275,6 +1327,9 @@ pre {
 }
 
 @media (max-width: 350px) {
+  .prompt-grid {
+    grid-template-columns: 1fr;
+  }
   .brand {
     font-size: 1.02rem;
     gap: 0.35rem;

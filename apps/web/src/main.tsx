@@ -190,6 +190,7 @@ function Workspace({
           disabled={chat.busy}
           onClick={() => {
             chat.choose(null);
+            chat.setDraft("");
             setPage("chat");
             setShowHistory(false);
           }}

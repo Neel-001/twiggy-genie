@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type Ref,
+  type SetStateAction,
+} from "react";
 import {
   api,
   dietLabels,
@@ -47,6 +54,7 @@ type Effects = {
 
 export function useChat(effects: Effects) {
   const [id, setId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState(() => new Map<string | null, string>());
   const [turns, setTurns] = useState<Turn[]>([]);
   const [approval, setApproval] = useState<Approval | null>(null);
   const [loading, setLoading] = useState(false);
@@ -57,6 +65,19 @@ export function useChat(effects: Effects) {
   const running = useRef<AbortController | null>(null);
   const hydrating = useRef<AbortController | null>(null);
   const activeId = useRef<string | null>(null);
+
+  function setDraft(update: SetStateAction<string>) {
+    const key = activeId.current;
+    setDrafts((current) => {
+      const before = current.get(key) ?? "";
+      const draft = typeof update === "function" ? update(before) : update;
+      if (draft === before) return current;
+      const next = new Map(current);
+      if (draft) next.set(key, draft);
+      else next.delete(key);
+      return next;
+    });
+  }
 
   function refreshLinks(signal?: AbortSignal) {
     return api<{ conversations: ConversationLink[] }>(
@@ -186,8 +207,17 @@ export function useChat(effects: Effects) {
           );
           if (event.type === "conversation") {
             if (activeId.current !== event.conversation_id) {
+              const previousId = activeId.current;
               activeId.current = event.conversation_id;
               setId(event.conversation_id);
+              setDrafts((current) => {
+                const draft = current.get(previousId);
+                if (!draft) return current;
+                const next = new Map(current);
+                next.delete(previousId);
+                next.set(event.conversation_id, draft);
+                return next;
+              });
               if (!location.hash || location.hash === "#chat") {
                 history.replaceState(
                   null,
@@ -234,6 +264,8 @@ export function useChat(effects: Effects) {
 
   return {
     id,
+    draft: drafts.get(id) ?? "",
+    setDraft,
     turns,
     approval,
     loading,
@@ -311,6 +343,7 @@ function Trace({ events }: { events: GenieEvent[] }) {
 }
 
 function Review({
+  sectionRef,
   approval,
   preview,
   expired,
@@ -318,6 +351,7 @@ function Review({
   busy,
   chat,
 }: {
+  sectionRef: Ref<HTMLElement>;
   approval: Approval;
   preview: Extract<GenieEvent, { type: "preview" }> | undefined;
   expired: boolean;
@@ -339,15 +373,30 @@ function Review({
     checkout && preview?.cart.cart_version === approval.cart_version
       ? preview?.cart
       : undefined;
+  const status = invalid
+    ? "The cart changed after this review."
+    : expired
+      ? "This approval expired."
+      : checkout && !shown
+        ? "The order preview is no longer in this chat’s recent history."
+        : "";
+  const total = approval.total ?? shown?.total;
+  const beginsHighValue =
+    approval.action === "place" && preview?.requires_additional_confirmation;
   return (
-    <section className="review panel" aria-label={title}>
+    <section
+      className="review panel"
+      aria-label={title}
+      ref={sectionRef}
+      tabIndex={-1}
+    >
       <div className="cart-line">
         <h2>{title}</h2>
         {checkout && <span className="tag">Simulated order</span>}
       </div>
-      {shown && (
+      {shown && !status && (
         <>
-          <p>{shown.restaurant?.name}</p>
+          <p className="review-restaurant">{shown.restaurant?.name}</p>
           <ul>
             {shown.items.map((item) => (
               <li key={item.dish_id}>
@@ -358,28 +407,34 @@ function Review({
               </li>
             ))}
           </ul>
-          <div className="cart-line">
-            <span>Estimated delivery</span>
-            <strong>{shown.eta_minutes} min</strong>
-          </div>
         </>
       )}
-      {approval.total !== undefined && (
-        <div className="cart-line review-total">
-          <strong>Total</strong>
-          <strong>{money(approval.total)}</strong>
+      {total !== undefined && !status && (
+        <div className="review-totals">
+          <div>
+            <span>Total</span>
+            <strong>{money(total)}</strong>
+          </div>
+          {shown?.eta_minutes != null && (
+            <div>
+              <span>Estimated delivery</span>
+              <strong>{shown.eta_minutes} min</strong>
+            </div>
+          )}
         </div>
       )}
-      {approval.action === "high_value" && (
+      {approval.action === "high_value" && !status && (
         <p className="fine">
           This total exceeds ₹2,000. A second approval is required.
         </p>
       )}
-      {invalid || expired ? (
+      {beginsHighValue && !status && (
+        <p className="fine">Orders over ₹2,000 need a second approval.</p>
+      )}
+      {status ? (
         <p role="status" className="error">
-          {invalid
-            ? "The cart changed. Request a fresh preview before confirming."
-            : "This approval expired. Request a fresh preview or start the action again."}
+          {status}
+          {!checkout && " Start the action again to review it."}
         </p>
       ) : (
         <p className="fine">
@@ -391,34 +446,48 @@ function Review({
           .
         </p>
       )}
-      <div className="actions">
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || expired || invalid}
-          onClick={() =>
-            void chat.send({
-              decision: "approve",
-              approval_id: approval.approval_id,
-            })
-          }
-        >
-          {button}
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          disabled={busy || expired || invalid}
-          onClick={() =>
-            void chat.send({
-              decision: "decline",
-              approval_id: approval.approval_id,
-            })
-          }
-        >
-          Decline
-        </button>
-      </div>
+      {status && checkout && (
+        <div className="actions">
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={() => void chat.send("Preview my cart")}
+          >
+            Refresh preview
+          </button>
+        </div>
+      )}
+      {!status && (
+        <div className="actions">
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={() =>
+              void chat.send({
+                decision: "approve",
+                approval_id: approval.approval_id,
+              })
+            }
+          >
+            {beginsHighValue ? "Continue to second approval" : button}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() =>
+              void chat.send({
+                decision: "decline",
+                approval_id: approval.approval_id,
+              })
+            }
+          >
+            Decline
+          </button>
+        </div>
+      )}
     </section>
   );
 }
@@ -436,11 +505,14 @@ export function ChatPage({
   order: Order | undefined;
   openOrders: () => void;
 }) {
-  const [draft, setDraft] = useState("");
+  const { draft, setDraft } = chat;
   const [voiceLanguage, setVoiceLanguage] = useState("en-IN");
   const [now, setNow] = useState(() => Date.now());
-  const bottom = useRef<HTMLDivElement>(null);
+  const chatBody = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const review = useRef<HTMLElement>(null);
+  const focusedApproval = useRef<string | null>(null);
+  const followLatest = useRef(true);
   const lastTurn = chat.turns.at(-1);
   const latestReply = lastTurn?.events.some((event) => event.type === "done")
     ? lastTurn.events
@@ -457,13 +529,39 @@ export function ChatPage({
     return () => clearInterval(tick);
   }, [chat.approval]);
   const messageCount = chat.turns.length;
+  const approvalId = chat.approval?.approval_id;
   useEffect(() => {
-    if (messageCount > 0) bottom.current?.scrollIntoView({ block: "nearest" });
-  }, [messageCount, chat.approval?.approval_id, chat.busy]);
+    followLatest.current = true;
+  }, [messageCount, chat.id]);
+  useEffect(() => {
+    focusedApproval.current = null;
+  }, [chat.id]);
+  useEffect(() => {
+    if (messageCount > 0 && followLatest.current && chatBody.current)
+      chatBody.current.scrollTop = chatBody.current.scrollHeight;
+  }, [messageCount, approvalId, chat.busy, chat.id]);
+  useEffect(() => {
+    if (
+      !approvalId ||
+      chat.busy ||
+      focusedApproval.current === approvalId ||
+      !followLatest.current
+    )
+      return;
+    focusedApproval.current = approvalId;
+    if (
+      document.activeElement === composer.current &&
+      composer.current?.value.trim()
+    )
+      return;
+    review.current?.focus({ preventScroll: true });
+    review.current?.scrollIntoView({ block: "nearest" });
+  }, [approvalId, chat.busy]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!draft.trim() || chat.busy || chat.loading) return;
+    followLatest.current = true;
     void chat.send(draft.trim());
     setDraft("");
   }
@@ -490,7 +588,14 @@ export function ChatPage({
   ];
   return (
     <section className="chat-page" aria-label="Genie chat">
-      <div className="chat-body">
+      <div
+        className="chat-body"
+        ref={chatBody}
+        onScroll={({ currentTarget }) => {
+          const { scrollHeight, scrollTop, clientHeight } = currentTarget;
+          followLatest.current = scrollHeight - scrollTop - clientHeight < 72;
+        }}
+      >
         {chat.loading ? (
           <p role="status" className="fine">
             Loading conversation…
@@ -569,7 +674,6 @@ export function ChatPage({
                       <div className="genie-label">
                         <span aria-hidden="true">✦</span> Genie
                       </div>
-                      <Trace events={turn.events} />
                       {text && (
                         <p className={reportedInReply ? "error" : undefined}>
                           {text}
@@ -579,18 +683,26 @@ export function ChatPage({
                         <p className="error">{failure.message}</p>
                       )}
                       {options && (
-                        <ul className="chat-options">
+                        <ul
+                          className="chat-options"
+                          aria-label="Suggested dishes"
+                        >
                           {options.dishes.map((dish) => (
                             <li key={dish.dish_id}>
-                              <strong>{dish.name}</strong>
-                              <span>
-                                {dish.restaurant && dish.restaurant + " · "}
-                                {money(dish.price)} · {dish.eta_minutes} min
-                              </span>
+                              <div className="option-dish">
+                                <strong>{dish.name}</strong>
+                                {dish.restaurant && (
+                                  <span>{dish.restaurant}</span>
+                                )}
+                              </div>
+                              <div className="option-details">
+                                <strong>{money(dish.price)}</strong>
+                                <span>{dish.eta_minutes} min delivery</span>
+                              </div>
                               {dish.restaurant_id && (
                                 <button
                                   type="button"
-                                  className="quiet"
+                                  className="secondary"
                                   disabled={chat.busy}
                                   aria-label={`Choose ${dish.name}`}
                                   onClick={() => {
@@ -607,6 +719,7 @@ export function ChatPage({
                           ))}
                         </ul>
                       )}
+                      <Trace events={turn.events} />
                     </div>
                   )}
                   {turn.status === "RUNNING" && turn !== lastTurn && (
@@ -637,22 +750,6 @@ export function ChatPage({
             )}
           </div>
         )}
-        {chat.approval && (
-          <Review
-            approval={chat.approval}
-            preview={preview}
-            busy={chat.busy}
-            expired={
-              Date.parse(chat.approval.expires_at) <= Math.max(now, Date.now())
-            }
-            invalid={
-              chat.approval.cart_version !== undefined &&
-              !!cart &&
-              chat.approval.cart_version !== cart.cart_version
-            }
-            chat={chat}
-          />
-        )}
         {order && (
           <section className="live-order panel" aria-label="Live order update">
             <div role="status">
@@ -665,7 +762,23 @@ export function ChatPage({
             </button>
           </section>
         )}
-        <div ref={bottom} />
+        {chat.approval && (
+          <Review
+            sectionRef={review}
+            approval={chat.approval}
+            preview={preview}
+            busy={chat.busy || chat.loading}
+            expired={
+              Date.parse(chat.approval.expires_at) <= Math.max(now, Date.now())
+            }
+            invalid={
+              chat.approval.cart_version !== undefined &&
+              !!cart &&
+              chat.approval.cart_version !== cart.cart_version
+            }
+            chat={chat}
+          />
+        )}
       </div>
       <div className="composer-wrap">
         <form className="composer" onSubmit={submit}>

@@ -99,6 +99,7 @@ try {
   await page
     .getByLabel("Delivery address")
     .fill("Synthetic local browser address");
+  await page.getByLabel("Default order budget").fill("3000");
   await page
     .getByRole("button", { name: "Create account", exact: true })
     .click();
@@ -173,6 +174,21 @@ try {
     1,
     "Choosing a recommendation must leave an editable draft",
   );
+  const chosenDraft = await composer.inputValue();
+  const navToggle = page.getByRole("button", { name: "Menu", exact: true });
+  await navToggle.click();
+  await page.getByRole("link", { name: "Explore" }).click();
+  await navToggle.click();
+  await page.getByRole("link", { name: "Genie", exact: true }).click();
+  assert.equal(await composer.inputValue(), chosenDraft);
+  await navToggle.click();
+  await page.getByRole("button", { name: /New chat/ }).click();
+  assert.equal(await composer.inputValue(), "");
+  await navToggle.click();
+  await page
+    .getByRole("button", { name: "Show me breakfast under 450", exact: true })
+    .click();
+  assert.equal(await composer.inputValue(), chosenDraft);
 
   const addStatus = await page.evaluate(
     async () =>
@@ -189,9 +205,42 @@ try {
     .getByRole("button", { name: "Cart · 1 item", exact: false })
     .click();
   await page.getByRole("button", { name: "Preview checkout" }).click();
-  await page
-    .getByRole("button", { name: "Confirm order", exact: true })
-    .click();
+  const review = page.getByRole("region", { name: "Review your order" });
+  const confirm = review.getByRole("button", {
+    name: "Confirm order",
+    exact: true,
+  });
+  await confirm.waitFor();
+  assert.match(await review.innerText(), /Mysore Masala Dosa/);
+  assert.match(await review.innerText(), /Estimated delivery/);
+  await page.waitForFunction(
+    () =>
+      document.activeElement?.getAttribute("aria-label") ===
+      "Review your order",
+  );
+  async function setCartQuantity(quantity) {
+    const status = await page.evaluate(async (nextQuantity) => {
+      const cart = await (await fetch("/api/cart")).json();
+      const response = await fetch("/api/cart/items/D0001", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quantity: nextQuantity,
+          cart_version: cart.cart_version,
+        }),
+      });
+      return response.status;
+    }, quantity);
+    assert.equal(status, 200);
+  }
+  await setCartQuantity(1);
+  const refreshPreview = review.getByRole("button", {
+    name: "Refresh preview",
+  });
+  await refreshPreview.waitFor();
+  assert.equal(await confirm.count(), 0);
+  await refreshPreview.click();
+  await confirm.click();
   const live = page.getByRole("region", { name: "Live order update" });
   await live
     .getByText("Accepted", { exact: true })
@@ -255,6 +304,37 @@ try {
       () => document.documentElement.scrollWidth > innerWidth,
     ),
     false,
+  );
+  await setCartQuantity(6);
+  await page
+    .getByRole("button", { name: "Cart · 6 items", exact: false })
+    .click();
+  await page.getByRole("button", { name: "Preview checkout" }).click();
+  await review
+    .getByRole("button", { name: "Continue to second approval" })
+    .click();
+  const finalReview = page.getByRole("region", {
+    name: "Confirm the total again",
+  });
+  const highValueConfirm = finalReview.getByRole("button", {
+    name: "Confirm high-value order",
+  });
+  await highValueConfirm.waitFor();
+  assert.match(await finalReview.innerText(), /6 × Mysore Masala Dosa/);
+  assert.match(await finalReview.innerText(), /₹2,058/);
+  assert.equal(await db.order.count({ where: { userId: orderOwner.id } }), 1);
+  await highValueConfirm.click();
+  await page
+    .getByText(
+      /^Placed your simulated order\. Order [a-f0-9-]{36} is placed\. Total ₹2,058\./,
+    )
+    .waitFor();
+  assert.equal(await db.order.count({ where: { userId: orderOwner.id } }), 2);
+  assert.equal(
+    await db.order.count({
+      where: { userId: orderOwner.id, totalPaise: 205_800 },
+    }),
+    1,
   );
   await context.close();
 
@@ -364,7 +444,7 @@ try {
   assert.deepEqual(cart.payload.items, []);
   await demoContext.close();
   console.log(
-    "Browser passed voice controls, real MCP trace, live order updates, repeat to cart, menu dish focus, guest onboarding, single provider error and editable drafts.",
+    "Browser passed voice controls, MCP and tracking, repeat to cart, menu dish focus, guest onboarding, per-chat drafts, stale preview recovery and two-step checkout.",
   );
 } finally {
   await browser?.close();
