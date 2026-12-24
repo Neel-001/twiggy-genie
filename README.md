@@ -14,7 +14,7 @@ Twiggy Genie is an India AI Open Round 2 project for simulated food ordering thr
 | M4 web app and G3 live tracking                          | Verified in desktop and mobile Chrome with real Gemini and MCP        |
 | M6 End-to-end evaluations                                | 40 official intents run locally against real Gemini and MCP           |
 | G2 Preference memory and bonus features                  | Delivered-order memory, meal suggestions, Hinglish, and browser voice |
-| Public application deployment                            | Local HTTPS release passed. Free hosting setup pending.               |
+| Public application deployment                            | Render Free and Neon Free verified. Hosted Gemini pending.            |
 
 For a fresh local test login, open the Vite site in a private window and use **Create an account** with a synthetic email, test address, and a password of at least 12 characters. No email verification is required locally. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
 
@@ -211,6 +211,6 @@ The original “chicken biryani for two” request first returned recommendation
 
 ## Release and hosting
 
-The Docker image serves the SPA, API, chat and MCP on one port. Local HTTPS release checks passed with a fresh browser, an external MCP SDK client, live Gemini, simulated checkout, and order recovery after a container restart. The public GitHub repository is available. The dedicated Neon Free database is migrated, seeded and verified. A public demo URL is pending write access to the approved Render Free workspace.
+The Docker image serves the SPA, API, chat and MCP on one port. Local HTTPS release checks passed with a fresh browser, an external MCP SDK client, live Gemini, simulated checkout, and order recovery after a container restart. The public GitHub repository is available. The [public demo](https://twiggy-genie-neel.onrender.com) runs on Render Free with Neon Free. Fresh desktop and mobile Chrome sessions and an external MCP SDK client verified signup, menus, editable carts, simulated checkout, secure cookies, bearer isolation and live tracking. Hosted Gemini activation is pending Free-tier confirmation. Catalogue, MCP, and deterministic chat actions are available.
 
 Use Render Free for the application and Neon Free for PostgreSQL. The free app can take about a minute to wake after inactivity, and the database and model have separate quotas. The [deployment and recovery guide](DEPLOYMENT.md) covers server variables, catalogue seeding, HTTPS verification and rollback. [Render free limits](https://render.com/docs/free), [Neon plans](https://neon.com/docs/introduction/plans).

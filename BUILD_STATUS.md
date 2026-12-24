@@ -1,8 +1,8 @@
 # Build status
 
-**Current checkpoint:** Part 9 partial. The release passed locally, and Neon Free is migrated, seeded and verified. Render deployment is pending.
+**Current checkpoint:** Part 9 partial. Render Free and Neon Free are deployed and verified. Hosted Gemini activation and model evaluation remain pending.
 
-**Hosting decision:** Render Free and Neon Free authorized. The current Render key lacks `services.read_write`. Hosted Gemini awaits confirmation of the project’s Free tier.
+**Hosting decision:** Render Free and Neon Free are active in Frankfurt. Hosted Gemini awaits confirmation of the project’s Free tier.
 
 **Date:** 24 December 2026 IST.
 
@@ -149,10 +149,17 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 | Repository              | GitHub’s anonymous API verified the public main repository was created on 23 December 2026 at 18:02 IST.                                                                                                                                              |
 | Regression              | All 60 unit and PostgreSQL integration tests, typecheck, lint, formatting and production build passed. Gitleaks found zero findings in the prior reachable history. The exact local credential scan also covers the release changes and built assets. |
 | Documentation           | [Deployment and recovery](DEPLOYMENT.md), [walkthrough dossier](WALKTHROUGH.md), [architecture](ARCHITECTURE.md), and [evaluation results](evals/README.md).                                                                                          |
-| External acceptance     | A public URL, hosted Inspector/SDK checks, live quota and availability, and evaluator behavior after cold start remain pending. Delivering a verified live URL is the remaining acceptance gate.                                                      |
+| External acceptance     | The public URL, SDK checks and browser checkout are verified. Hosted Gemini, public model evaluation and sustained cold-start availability remain pending.                                                                                            |
 
 ### Hosted database checkpoint
 
 - Created a dedicated PostgreSQL 17 project in the verified Neon Free organization. Applied both migrations and confirmed the official counts of 120 restaurants and 3,000 dishes.
 - Confirmed the production image returns a ready response when connected to the hosted database with full TLS verification.
 - Render rejected service creation at the authorization check. No web service or paid resource was created. Public verification awaits a key with services write access.
+
+### Public Free deployment checkpoint
+
+- The updated Render permissions allowed a Free Docker web service in Frankfurt. The deployed revision was `170d55c`. The [public app](https://twiggy-genie-neel.onrender.com) returned JSON readiness from the dedicated Neon Free database.
+- The independent public SDK run verified the exact evaluator endpoint, 17 advertised MCP tools, separate bearer ownership, unsafe-cart rejection, normal and high-value checkout, replay rejection, cancellation and tracking SSE.
+- Fresh Chrome sessions over public HTTPS verified signup, profile changes, menus, checkout, cancellation, mobile login and logout, secure cookies, and a real meal suggestion with a visible MCP trace.
+- Hosted Gemini awaits Free-tier confirmation. Public model runs and long-term availability remain unverified.

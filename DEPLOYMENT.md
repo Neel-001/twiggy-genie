@@ -2,7 +2,7 @@
 
 ## Target
 
-Use one Render Free Docker web service and a separate Neon Free PostgreSQL project. The service exposes one HTTPS origin for the SPA, REST, Genie SSE and MCP Streamable HTTP. PostgreSQL stores the catalogue, users, carts, conversations, approvals, orders and simulator events. The container only holds application code and static assets.
+The [public app](https://twiggy-genie-neel.onrender.com) runs on a Render Free Docker web service and a separate Neon Free PostgreSQL project in Frankfurt. Hosted Gemini activation is pending Free-tier confirmation. The service exposes one HTTPS origin for the SPA, REST, Genie SSE and MCP Streamable HTTP. PostgreSQL stores the catalogue, users, carts, conversations, approvals, orders and simulator events. The container only holds application code and static assets.
 
 Render Free can take about a minute to wake after 15 idle minutes and has a shared monthly allowance. Neon Free can suspend compute after five idle minutes and has storage, compute and transfer quotas. Render’s free PostgreSQL instance expires after 30 days. The separate Neon project avoids that limitation. Free tiers can suspend or exhaust quotas, so sustained evaluator availability through 31 January 2027 needs live verification. Stay on Free and check remaining allowances and Gemini project usage in their dashboards. [Render Free](https://render.com/docs/free), [Neon plans](https://neon.com/docs/introduction/plans), [Gemini rate limits](https://aistudio.google.com/docs/rate-limits).
 

@@ -4,7 +4,7 @@
 
 Twiggy Genie accepts natural-language food requests in its web app and exposes the same catalogue, cart and order services over authenticated MCP. A query goes through per-user constraints and the official catalogue. The user reviews an exact simulated order, then approves it separately. PostgreSQL stores the cart version, confirmation, final order and lifecycle. The React app shows the MCP trace and live tracking.
 
-For a demonstration, sign up with a synthetic address for Bengaluru. Choose vegetarian, exclude peanuts, and set a ₹900 profile cap. Ask for one Mysore Masala Dosa, dish D0001 from R001. Expand the visible MCP activity, edit the quantity to two, review ₹686 and confirm separately. Watch the tracking event. For an allergen rejection, use a peanut-excluding evaluator token and try D0010. For the high-value flow, use a fresh ₹3,000 profile and request six D0001 servings. The ₹2,058 preview requires two separate approvals. Retrieve R007’s menu and show how only the structured fields reach the client. Use the local app until a public URL passes independent verification.
+For a demonstration, sign up with a synthetic address for Bengaluru. Choose vegetarian, exclude peanuts, and set a ₹900 profile cap. Ask for one Mysore Masala Dosa, dish D0001 from R001. Expand the visible MCP activity, edit the quantity to two, review ₹686 and confirm separately. Watch the tracking event. For an allergen rejection, use a peanut-excluding evaluator token and try D0010. For the high-value flow, use a fresh ₹3,000 profile and request six D0001 servings. The ₹2,058 preview requires two separate approvals. Retrieve R007’s menu and show how only the structured fields reach the client. Use the [public app](https://twiggy-genie-neel.onrender.com) for browser checkout and MCP. Use the local verified environment for the Gemini example until hosted Gemini is enabled.
 
 ## Code and architecture questions
 
@@ -43,7 +43,8 @@ Next I would improve handling of unavailable dishes and measure cold-start relia
 - [x] README, environment example, architecture, evaluation results, and AI usage log
 - [x] Exact evaluator token and MCP paths, and eight required tools
 - [x] Local HTTPS production smoke with real MCP and Gemini
-- [ ] Validate the public HTTPS URL in a private desktop and mobile browser
-- [ ] Validate public token issuance, external MCP, streaming, isolation, and provider quota
+- [x] Validate public HTTPS in fresh desktop and mobile browser sessions
+- [x] Validate public token issuance, external MCP, tracking SSE and isolation
+- [ ] Enable hosted Gemini on its Free tier and verify public model behavior
 - [ ] Verify free-tier operation and the January 31 availability target
 - [ ] Entrant verifies the links and submits the form
