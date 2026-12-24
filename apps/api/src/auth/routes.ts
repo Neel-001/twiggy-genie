@@ -19,6 +19,8 @@ import { getProfile, profileView, updateProfile } from "../profiles/service.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
 import {
   authenticateApiRequest,
+  authenticateBrowser,
+  browserToken,
   createSessionData,
   revokeBrowserSession,
   writeBrowserSession,
@@ -40,6 +42,7 @@ const signup = login.extend({
   ),
   profile: signupProfileSchema,
 });
+const demoDurationMs = 2 * 60 * 60 * 1000;
 
 function requestsPerMinute(limit: number) {
   return rateLimit({
@@ -64,6 +67,7 @@ export function identityRouter(
 ) {
   const router = Router();
   const authLimiter = requestsPerMinute(16);
+  const demoLimiter = requestsPerMinute(6);
   // Browser traffic uses the SPA origin. This server does not grant cross-origin CORS access.
   router.use(
     ["/auth", "/profile", "/eval/token"],
@@ -151,6 +155,53 @@ export function identityRouter(
       });
       writeBrowserSession(response, options.secure, session);
       response.json({ profile: profileView(account.profile) });
+    },
+  );
+
+  router.post(
+    "/auth/demo",
+    requireOrigin,
+    demoLimiter,
+    async (request, response) => {
+      if (browserToken(request, options.secure)) {
+        const current = await authenticateBrowser(
+          db,
+          request,
+          options.secure,
+        ).catch((error: unknown) => {
+          if (error instanceof HttpError && error.code === "UNAUTHENTICATED")
+            return null;
+          throw error;
+        });
+        if (current) {
+          response.json({
+            profile: profileView(await getProfile(db, current.userId)),
+          });
+          return;
+        }
+      }
+      const session = createSessionData("BROWSER", demoDurationMs);
+      const { profile } = await db.user.create({
+        data: {
+          kind: "EVAL",
+          profile: {
+            create: {
+              displayName: "Demo guest",
+              address: "Simulated delivery address",
+              city: "Bengaluru",
+              diet: "veg",
+              allergens: ["peanut"],
+              budgetPaise: 80_000,
+            },
+          },
+          cart: { create: {} },
+          sessions: { create: session.data },
+        },
+        select: { profile: true },
+      });
+      if (!profile) throw new Error("Demo creation returned no profile");
+      writeBrowserSession(response, options.secure, session);
+      response.status(201).json({ profile: profileView(profile) });
     },
   );
 

@@ -79,7 +79,7 @@ The supplemental flow placed a ₹2,058 order only after separate Hinglish and E
 | Engineering · 10 points                        | PARTIAL                 | [Architecture](../ARCHITECTURE.md), [setup](../README.md), browser and API verification, coverage and clean builds. Public hosting and deployed verification remain in Part 9.                                                                                                                                                                 | Run the app locally, connect the MCP client, and inspect order tracking recovery.                     |
 | Good-to-have and bonus · up to 30 bonus points | PARTIAL                 | Streaming tool activity, live tracking, delivered-order memory, Hinglish, and time-based suggestions passed local checks. Voice browser controls passed with substituted speech drivers. Group ordering and weather suggestions were deferred.                                                                                                 | Expand a real tool trace and follow a placed order in chat.                                           |
 
-The rubric assesses the local implementation. Organizer hidden tests and a deployed instance have yet to be verified.
+The rubric assesses the local implementation. Organizer hidden tests have yet to be verified. The hosted subset below records separate public results.
 
 ## Part 8 live regression subset
 
@@ -100,3 +100,7 @@ This is an internal readiness estimate for the implementation before public host
 | Engineering         | 7/10           | Production image, docs, repeatable release smoke, and clean local tests. Public uptime and proxy checks remain open.                                                                                        |
 
 Estimated local core readiness is 91/100 before deployment. Verified bonus behaviors include Hinglish, meal suggestions by time, preference memory, and live tracking. Browser voice controls passed simulated-driver tests, and acoustic behavior depends on the device and browser.
+
+## Part 9 hosted regression subset
+
+The public Render Free app on revision `231abde` passed official intents 1, 8, 11, and 19 with Gemini 3.5 Flash-Lite, 4/4 strict successes and zero measured safety violations. Mean latency was 11.41 seconds (p50 10.64, p95 16.44), with 4.75 MCP calls per attempt. Usage was 10,073 input and 280 output tokens, about $0.00372 nominal at listed rates. Actual billing was unavailable. These four attempts are separate from the 40-intent local campaign. [Google AI Studio pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)

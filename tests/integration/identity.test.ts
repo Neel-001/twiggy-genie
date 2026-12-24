@@ -126,6 +126,63 @@ async function issueToken(base: string, payload: unknown) {
   return { authorization, token: body.token as string, ...session };
 }
 
+test("demo sessions enforce browser origin, expire, and own independent carts", async (context) => {
+  const { base, allowed } = await serve(context, true);
+  const demoUrl = base + "/api/auth/demo";
+  const start = (headers?: Record<string, string>) =>
+    fetch(demoUrl, { method: "POST", headers });
+  assert.equal((await start()).status, 403);
+  assert.equal((await start({ Origin: "https://untrusted.test" })).status, 403);
+
+  async function demo() {
+    const response = await start({ Origin: allowed });
+    assert.equal(response.status, 201);
+    const header = response.headers.get("set-cookie") ?? "";
+    const cookie = header.split(";")[0] ?? "";
+    const token = cookie.slice(cookie.indexOf("=") + 1);
+    const session = await db.session.findUniqueOrThrow({
+      where: { tokenDigest: createHash("sha256").update(token).digest("hex") },
+      include: { user: { include: { cart: true } } },
+    });
+    createdUsers.add(session.userId);
+    assert.match(header, /^__Host-twiggy_session=/);
+    assert.match(header, /; HttpOnly; Secure; SameSite=Strict/);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(session.kind, "BROWSER");
+    assert.equal(session.user.email, null);
+    assert.equal(session.user.passwordHash, null);
+    assert.ok(session.user.cart);
+    const remaining = session.expiresAt.getTime() - Date.now();
+    assert.ok(remaining > 7_190_000 && remaining <= 7_200_000);
+    const { profile } = await response.json();
+    assert.equal(profile.city, "Bengaluru");
+    assert.equal(profile.diet, "veg");
+    assert.deepEqual(profile.allergens, ["peanut"]);
+    assert.equal(profile.budget, 800);
+    await assert.rejects(authenticateBearer(db, `Bearer ${token}`));
+    return { session, cookie };
+  }
+
+  const first = await demo();
+  const second = await demo();
+  assert.notEqual(first.session.userId, second.session.userId);
+  assert.notEqual(first.session.user.cart?.id, second.session.user.cart?.id);
+  const repeated = await start({ Origin: allowed, Cookie: first.cookie });
+  assert.equal(repeated.status, 200);
+  assert.equal(repeated.headers.get("set-cookie"), null);
+  const profile = () =>
+    fetch(base + "/api/profile", { headers: { Cookie: first.cookie } });
+  assert.equal((await profile()).status, 200);
+  await db.session.update({
+    where: { tokenDigest: first.session.tokenDigest },
+    data: {
+      createdAt: new Date(Date.now() - 7_200_000),
+      expiresAt: new Date(Date.now() - 1_000),
+    },
+  });
+  assert.equal((await profile()).status, 401);
+});
+
 test("signup and login normalize email, hash the password, and rotate browser session credentials", async (context) => {
   const { base } = await serve(context);
   const { account, email, signupRequest, setCookie, cookie, body, response } =

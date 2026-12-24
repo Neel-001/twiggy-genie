@@ -344,6 +344,17 @@ small,
   margin-top: 1rem;
   font-size: 0.91rem;
 }
+.demo-entry {
+  display: grid;
+  justify-items: start;
+  gap: 0.45rem;
+  border-top: 1px solid var(--line);
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+}
+.demo-entry small {
+  color: var(--muted);
+}
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

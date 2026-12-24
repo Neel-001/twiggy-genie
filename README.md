@@ -14,9 +14,9 @@ Twiggy Genie is an India AI Open Round 2 project for simulated food ordering thr
 | M4 web app and G3 live tracking                          | Verified in desktop and mobile Chrome with real Gemini and MCP        |
 | M6 End-to-end evaluations                                | 40 official intents run locally against real Gemini and MCP           |
 | G2 Preference memory and bonus features                  | Delivered-order memory, meal suggestions, Hinglish, and browser voice |
-| Public application deployment                            | Render Free and Neon Free verified. Hosted Gemini pending.            |
+| Public application deployment                            | Render Free, Neon Free, and hosted Gemini verified.                   |
 
-For a fresh local test login, open the Vite site in a private window and use **Create an account** with a synthetic email, test address, and a password of at least 12 characters. No email verification is required locally. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
+Select **Try demo** on the sign-in page for a private, two-hour guest session. To test account creation, open the app in a private window and use **Create an account** with a synthetic email, test address, and a password of at least 12 characters. No email verification is required locally. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
 
 ## Local setup
 
@@ -55,15 +55,16 @@ The required MCP tools are `search_restaurants`, `get_menu`, `add_to_cart`, `vie
 
 ### Authentication and profiles
 
-| Route                   | Request                                                                                                                                      | Result                                                                 |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `POST /api/auth/signup` | `email`, `password`, and a `profile` with `address`, `city`, `diet`, `allergens`, plus optional `budget`, `display_name` and coordinate pair | Own profile and browser session cookie                                 |
-| `POST /api/auth/login`  | `email` and `password`                                                                                                                       | Own profile and a fresh browser session cookie                         |
-| `POST /api/auth/logout` | Browser cookie and trusted `Origin`                                                                                                          | Revokes the session, returns 204                                       |
-| `GET /api/profile`      | Browser cookie or evaluator bearer token                                                                                                     | Own profile and effective delivery coordinates                         |
-| `PATCH /api/profile`    | Same credentials, JSON fields to change                                                                                                      | Updated profile. Authenticated browser writes require trusted `Origin` |
+| Route                   | Request                                                                                                                                      | Result                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `POST /api/auth/signup` | `email`, `password`, and a `profile` with `address`, `city`, `diet`, `allergens`, plus optional `budget`, `display_name` and coordinate pair | Own profile and browser session cookie                                              |
+| `POST /api/auth/login`  | `email` and `password`                                                                                                                       | Own profile and a fresh browser session cookie                                      |
+| `POST /api/auth/demo`   | Trusted `Origin`, with no request body needed                                                                                                | Fresh demo profile and a two-hour browser cookie, or the existing signed-in profile |
+| `POST /api/auth/logout` | Browser cookie and trusted `Origin`                                                                                                          | Revokes the session, returns 204                                                    |
+| `GET /api/profile`      | Browser cookie or evaluator bearer token                                                                                                     | Own profile and effective delivery coordinates                                      |
+| `PATCH /api/profile`    | Same credentials, JSON fields to change                                                                                                      | Updated profile. Authenticated browser writes require trusted `Origin`              |
 
-Send `Content-Type: application/json` for signup, login, profile updates, and evaluator provisioning. Browser signup, login and logout require the SPA's exact `Origin`. Cookies expire after seven days. Passwords for signup require at least 12 characters and accept up to 128 UTF-8 bytes. Signup and login share a limit of 16 requests per source IP per minute. The evaluator endpoint allows 120 per source IP per minute. Limits apply per server process.
+Send `Content-Type: application/json` for signup, login, profile updates, and evaluator provisioning. Browser signup, login, demo and logout require the SPA's exact `Origin`. Account cookies expire after seven days. Demo sessions have separate carts and chat history and start with a vegetarian Bengaluru profile, peanut exclusion, and an ₹800 budget. Passwords for signup require at least 12 characters and accept up to 128 UTF-8 bytes. Signup and login share a limit of 16 requests per source IP per minute. Demo provisioning allows six per source IP per minute. The evaluator endpoint allows 120 per source IP per minute. Limits apply per server process.
 
 Obtain a local evaluator token with this request. The response token expires after two hours. Use `Authorization: Bearer <token>` at `/mcp` or on `GET /api/profile`.
 
@@ -181,7 +182,7 @@ The response uses `text/event-stream` with JSON data containing a `type`. Listen
 
 ## Using the web workspace
 
-Genie combines chat, recent conversations and a live cart. The cart refreshes after relevant MCP calls, direct edits and profile changes. While the page is visible it also checks for external edits. Explore opens filterable catalogue menus with separate preparation and estimated delivery times. Displayed allergen and diet metadata describes the competition catalogue. The food photography is illustrative.
+Genie combines chat, recent conversations and a live cart. The cart refreshes after relevant MCP calls, direct edits and profile changes. While the page is visible it also checks for external edits. Explore opens filterable catalogue menus with separate preparation and estimated delivery times. Displayed allergen and diet metadata describes the competition catalogue. The food photography is illustrative. **Choose** on a suggested dish puts its name and catalogue IDs into the composer for review before sending.
 
 Select **Preview checkout** from the cart or ask Genie to order. Review the exact items, total and ETA, then confirm by chat or with the approval button. The server requires a second approval above ₹2,000. Refreshing a conversation restores the server’s current approval state. A changed cart requires a fresh preview.
 
@@ -211,6 +212,6 @@ The original “chicken biryani for two” request first returned recommendation
 
 ## Release and hosting
 
-The Docker image serves the SPA, API, chat and MCP on one port. Local HTTPS release checks passed with a fresh browser, an external MCP SDK client, live Gemini, simulated checkout, and order recovery after a container restart. The public GitHub repository is available. The [public demo](https://twiggy-genie-neel.onrender.com) runs on Render Free with Neon Free. Fresh desktop and mobile Chrome sessions and an external MCP SDK client verified signup, menus, editable carts, simulated checkout, secure cookies, bearer isolation and live tracking. Hosted Gemini activation is pending Free-tier confirmation. Catalogue, MCP, and deterministic chat actions are available.
+The Docker image serves the SPA, API, chat and MCP on one port. Local HTTPS release checks passed with a fresh browser, an external MCP SDK client, live Gemini, simulated checkout, and order recovery after a container restart. The public GitHub repository is available. The [public demo](https://twiggy-genie-neel.onrender.com) runs on Render Free with Neon Free. Fresh desktop and mobile Chrome sessions and an external MCP SDK client verified signup, menus, editable carts, simulated checkout, secure cookies, bearer isolation and live tracking. Gemini 3.5 Flash-Lite was also verified on the public origin with a live browser checkout and four official regression intents. See [hosted evaluation results](evals/README.md#part-9-hosted-regression-subset).
 
 Use Render Free for the application and Neon Free for PostgreSQL. The free app can take about a minute to wake after inactivity, and the database and model have separate quotas. The [deployment and recovery guide](DEPLOYMENT.md) covers server variables, catalogue seeding, HTTPS verification and rollback. [Render free limits](https://render.com/docs/free), [Neon plans](https://neon.com/docs/introduction/plans).

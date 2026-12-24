@@ -28,6 +28,17 @@ const cartTools = new Set([
   "update_cart_constraints",
   "place_order",
 ]);
+const policyBlocks = new Set([
+  "RESTAURANT_UNAVAILABLE",
+  "RESTAURANT_CLOSED",
+  "INVALID_ITEM_METADATA",
+  "DIET_VIOLATION",
+  "ALLERGEN_VIOLATION",
+  "ITEM_PRICE_EXCEEDED",
+  "SPICE_MISMATCH",
+  "ETA_EXCEEDED",
+  "BUDGET_EXCEEDED",
+]);
 type Effects = {
   refreshCart: () => void;
   acceptCart: (cart: Cart) => void;
@@ -200,7 +211,6 @@ export function useChat(effects: Effects) {
           }
           if (event.type === "approval") updatedApproval = event;
           if (event.type === "done") setApproval(updatedApproval);
-          if (event.type === "error") setError(event.message);
         },
         abort.signal,
       );
@@ -278,7 +288,11 @@ function Trace({ events }: { events: GenieEvent[] }) {
               <code>{start.name}</code>
               <span>
                 {result
-                  ? (result.ok ? "Succeeded" : "Error") +
+                  ? (result.ok
+                      ? "Succeeded"
+                      : result.code && policyBlocks.has(result.code)
+                        ? "Blocked by order rules"
+                        : "Error") +
                     " · " +
                     result.duration_ms +
                     " ms"
@@ -543,6 +557,7 @@ export function ChatPage({
               const failure = turn.events.findLast(
                 (event) => event.type === "error",
               );
+              const reportedInReply = failure && text.includes(failure.message);
               return (
                 <article className="turn" key={turn.request_id}>
                   <div className="user-message">
@@ -555,8 +570,12 @@ export function ChatPage({
                         <span aria-hidden="true">✦</span> Genie
                       </div>
                       <Trace events={turn.events} />
-                      {text && <p>{text}</p>}
-                      {failure && !text && (
+                      {text && (
+                        <p className={reportedInReply ? "error" : undefined}>
+                          {text}
+                        </p>
+                      )}
+                      {failure && !reportedInReply && (
                         <p className="error">{failure.message}</p>
                       )}
                       {options && (
@@ -565,25 +584,25 @@ export function ChatPage({
                             <li key={dish.dish_id}>
                               <strong>{dish.name}</strong>
                               <span>
+                                {dish.restaurant && dish.restaurant + " · "}
                                 {money(dish.price)} · {dish.eta_minutes} min
                               </span>
-                              {options.recommendation_reason &&
-                                dish.restaurant_id && (
-                                  <button
-                                    type="button"
-                                    className="quiet"
-                                    disabled={chat.busy}
-                                    aria-label={`Choose ${dish.name}`}
-                                    onClick={() => {
-                                      setDraft(
-                                        `Add ${dish.name} (${dish.dish_id}) from ${dish.restaurant ?? "restaurant"} (${dish.restaurant_id})`,
-                                      );
-                                      composer.current?.focus();
-                                    }}
-                                  >
-                                    Choose
-                                  </button>
-                                )}
+                              {dish.restaurant_id && (
+                                <button
+                                  type="button"
+                                  className="quiet"
+                                  disabled={chat.busy}
+                                  aria-label={`Choose ${dish.name}`}
+                                  onClick={() => {
+                                    setDraft(
+                                      `Add ${dish.name} (${dish.dish_id}) from ${dish.restaurant ?? "restaurant"} (${dish.restaurant_id})`,
+                                    );
+                                    composer.current?.focus();
+                                  }}
+                                >
+                                  Choose
+                                </button>
+                              )}
                             </li>
                           ))}
                         </ul>

@@ -12,9 +12,11 @@ function digest(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export function createSessionData(kind: SessionKind) {
+export function createSessionData(
+  kind: SessionKind,
+  maxAge = kind === "BROWSER" ? browserDurationMs : evaluatorDurationMs,
+) {
   const token = randomBytes(32).toString("base64url");
-  const maxAge = kind === "BROWSER" ? browserDurationMs : evaluatorDurationMs;
   return {
     token,
     data: {
@@ -85,7 +87,15 @@ export function authenticateApiRequest(
   const authorization = request.get("authorization");
   return authorization !== undefined
     ? authenticateBearer(db, authorization)
-    : authenticateToken(db, browserToken(request, secure) ?? "", "BROWSER");
+    : authenticateBrowser(db, request, secure);
+}
+
+export function authenticateBrowser(
+  db: Database,
+  request: Request,
+  secure: boolean,
+) {
+  return authenticateToken(db, browserToken(request, secure) ?? "", "BROWSER");
 }
 
 export function writeBrowserSession(

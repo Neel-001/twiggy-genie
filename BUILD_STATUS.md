@@ -1,8 +1,8 @@
 # Build status
 
-**Current checkpoint:** Part 9 partial. Render Free and Neon Free are deployed and verified. Hosted Gemini activation and model evaluation remain pending.
+**Current checkpoint:** Part 9 deployed and verified, including hosted Gemini. Post-release peer review improved guest onboarding and chat feedback.
 
-**Hosting decision:** Render Free and Neon Free are active in Frankfurt. Hosted Gemini awaits confirmation of the project’s Free tier.
+**Hosting decision:** Render Free and Neon Free are active in Frankfurt. Hosted Gemini 3.5 Flash-Lite uses the confirmed Free-tier Google project.
 
 **Date:** 24 December 2026 IST.
 
@@ -149,7 +149,7 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 | Repository              | GitHub’s anonymous API verified the public main repository was created on 23 December 2026 at 18:02 IST.                                                                                                                                              |
 | Regression              | All 60 unit and PostgreSQL integration tests, typecheck, lint, formatting and production build passed. Gitleaks found zero findings in the prior reachable history. The exact local credential scan also covers the release changes and built assets. |
 | Documentation           | [Deployment and recovery](DEPLOYMENT.md), [walkthrough dossier](WALKTHROUGH.md), [architecture](ARCHITECTURE.md), and [evaluation results](evals/README.md).                                                                                          |
-| External acceptance     | The public URL, SDK checks and browser checkout are verified. Hosted Gemini, public model evaluation and sustained cold-start availability remain pending.                                                                                            |
+| External acceptance     | Public HTTPS, SDK checks, browser checkout with Gemini and four public model evaluations were verified. Sustained availability remains to be established.                                                                                             |
 
 ### Hosted database checkpoint
 
@@ -162,4 +162,12 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - The updated Render permissions allowed a Free Docker web service in Frankfurt. The deployed revision was `170d55c`. The [public app](https://twiggy-genie-neel.onrender.com) returned JSON readiness from the dedicated Neon Free database.
 - The independent public SDK run verified the exact evaluator endpoint, 17 advertised MCP tools, separate bearer ownership, unsafe-cart rejection, normal and high-value checkout, replay rejection, cancellation and tracking SSE.
 - Fresh Chrome sessions over public HTTPS verified signup, profile changes, menus, checkout, cancellation, mobile login and logout, secure cookies, and a real meal suggestion with a visible MCP trace.
-- Hosted Gemini awaits Free-tier confirmation. Public model runs and long-term availability remain unverified.
+- Hosted Gemini was activated on the confirmed Free tier. On revision `231abde`, a public Chrome flow recovered after one transient model failure on a fresh attempt, previewed ₹343, changed it to ₹686, then placed exactly one order after a separate approval. The successful run took 10.4 seconds and reported 4,813 input and 77 output tokens. Four further official intents passed. Long-term availability remains to be established.
+
+## Post-release peer review
+
+- Reviewed a live competition demo and public project documentation. Quick guest access and a readable trace are useful when an evaluator opens the app in a fresh browser. [Harshit Arora’s live demo](https://twiggy-genie-alpha.vercel.app/), [project repository](https://github.com/harshit-arora10/twiggy-genie), [Sumanth Mamidi’s project listing](https://glama.ai/mcp/servers/SumanthMamidi-MNS/TwiggyGenie).
+- Implemented passwordless demo visits with independent owners, carts and chat history. The browser session expires in two hours. No shared account or reusable credentials are published.
+- Genie now offers an editable selection draft for regular structured options and meal suggestions. Policy blocks are labeled in the tool trace. Provider failures appear once inside the affected turn.
+- All 17 unit and 44 PostgreSQL integration tests passed, along with the Chrome regression, typecheck, lint, formatting and production build.
+- Render is still serving the previously verified revision. The peer-review changes will reach the public app on its next deploy.

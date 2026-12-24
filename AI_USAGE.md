@@ -36,4 +36,8 @@ OpenAI Codex implemented and tested Hinglish cart handling, time-zone-aware cata
 
 ## Part 9 · 24 December 2026 IST
 
-OpenAI Codex prepared the production image, release verifier, deployment guide and walkthrough dossier. Local HTTPS verification used Chrome, the official MCP client, the real Gemini 3.5 Flash-Lite provider and the dedicated PostgreSQL test database. No entrant review is recorded. Hosted verification depends on access to the approved free provider workspaces.
+OpenAI Codex prepared the production image, release verifier, deployment guide and walkthrough dossier. Local HTTPS verification used Chrome, the official MCP client, the real Gemini 3.5 Flash-Lite provider and the dedicated PostgreSQL test database. No entrant review is recorded. Hosted verification used the same model on the confirmed Free tier with the public Chrome and external SDK checks.
+
+## Post-release peer review
+
+OpenAI Codex compared public competition examples, audited the app’s sign-in and chat behavior, and implemented guest onboarding and chat feedback fixes. Browser regression tests use real Twiggy routes with a model-options stream fixture for the selection interface.

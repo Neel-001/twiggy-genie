@@ -1,6 +1,6 @@
 /* global process, URL, window, document, innerWidth, fetch, console */
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -19,6 +19,7 @@ const password = `Test-${randomUUID()}`;
 let app;
 let web;
 let browser;
+let demoOwner;
 
 try {
   await seedDatabase(db);
@@ -232,8 +233,88 @@ try {
     .getByText("You don’t have any delivered orders yet.", { exact: false })
     .waitFor();
   await unsupported.close();
+
+  const demoContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+  });
+  const demoPage = await demoContext.newPage();
+  await demoPage.goto(origin);
+  await demoPage.getByRole("button", { name: "Try demo" }).click();
+  const demoComposer = demoPage.getByRole("textbox", { name: "Message Genie" });
+  await demoComposer.waitFor();
+  const demoCookie = (await demoContext.cookies()).find(
+    ({ name }) => name === "twiggy_session",
+  );
+  assert.ok(demoCookie);
+  demoOwner = (
+    await db.session.findUniqueOrThrow({
+      where: {
+        tokenDigest: createHash("sha256")
+          .update(demoCookie.value)
+          .digest("hex"),
+      },
+    })
+  ).userId;
+  const send = demoPage.getByRole("button", { name: "Send message" });
+  await demoComposer.fill("Find a spicy vegetarian dinner under 400");
+  await send.click();
+  const modelError = demoPage.getByText(
+    "Genie’s model provider is not configured",
+    { exact: true },
+  );
+  await modelError.waitFor();
+  await demoPage
+    .getByText("Genie is working…", { exact: true })
+    .waitFor({ state: "hidden" });
+  assert.equal(await modelError.count(), 1);
+  assert.equal(
+    await demoPage.getByRole("button", { name: "Reload saved chat" }).count(),
+    0,
+  );
+
+  // Exercise the browser contract for regular model options without using a provider key.
+  await demoPage.route("**/api/genie/chat", (route) =>
+    route.fulfill({
+      contentType: "text/event-stream",
+      body: [
+        {
+          type: "options",
+          dishes: [
+            {
+              dish_id: "D0001",
+              name: "Mysore Masala Dosa",
+              restaurant: "Dosa Kitchen",
+              restaurant_id: "R001",
+              price: 343,
+              eta_minutes: 26,
+            },
+          ],
+        },
+        { type: "done", state: "DISCOVERY" },
+      ]
+        .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+        .join(""),
+    }),
+  );
+  await demoComposer.fill("Show me dosa options");
+  await send.click();
+  await demoPage
+    .getByRole("button", { name: "Choose Mysore Masala Dosa" })
+    .click();
+  assert.equal(
+    await demoComposer.inputValue(),
+    "Add Mysore Masala Dosa (D0001) from Dosa Kitchen (R001)",
+  );
+  const cart = await demoPage.evaluate(async () => {
+    const response = await fetch("/api/cart");
+    return { status: response.status, payload: await response.json() };
+  });
+  assert.equal(cart.status, 200);
+  assert.deepEqual(cart.payload.items, []);
+  await demoContext.close();
   console.log(
-    "Browser passed voice stop, denial, timeout, editable draft, read/mute, unsupported fallback, real MCP trace and live order updates.",
+    "Browser passed voice controls, real MCP trace, live order updates, guest onboarding, single provider error and editable drafts from both types of options.",
   );
 } finally {
   await browser?.close();
@@ -243,6 +324,7 @@ try {
     await new Promise((resolve) => app.close(resolve));
   }
   try {
+    if (demoOwner) await db.user.delete({ where: { id: demoOwner } });
     const account = await db.user.findUnique({
       where: { email },
       select: { id: true },

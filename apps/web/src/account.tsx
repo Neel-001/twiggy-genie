@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   api,
   dietLabels,
@@ -191,17 +191,17 @@ export function Auth({
   const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
+  const submitting = useRef(false);
+  async function authenticate(path: string, form?: FormData) {
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError("");
-    const form = new FormData(event.currentTarget);
     try {
       const { profile } = await api<{ profile: Profile }>(
-        signup ? "/auth/signup" : "/auth/login",
+        path,
         "POST",
-        {
+        form && {
           email: form.get("email"),
           password: form.get("password"),
           ...(signup && { profile: readProfile(form) }),
@@ -211,8 +211,16 @@ export function Auth({
     } catch (error) {
       setError(errorText(error));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
+  }
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void authenticate(
+      signup ? "/auth/signup" : "/auth/login",
+      new FormData(event.currentTarget),
+    );
   }
 
   return (
@@ -247,7 +255,7 @@ export function Auth({
               {message}
             </p>
           )}
-          <form onSubmit={(e) => void submit(e)} key={String(signup)}>
+          <form onSubmit={submit} key={String(signup)}>
             <label>
               Email
               <input
@@ -271,11 +279,6 @@ export function Auth({
               {signup && <small>At least 12 characters.</small>}
             </label>
             {signup && <ProfileFields signup />}
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
             <button className="primary" disabled={busy}>
               {busy ? "Please wait…" : signup ? "Create account" : "Log in"}
             </button>
@@ -294,6 +297,25 @@ export function Auth({
               {signup ? "Log in" : "Create an account"}
             </button>
           </div>
+          <div className="demo-entry">
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => void authenticate("/auth/demo")}
+            >
+              Try demo
+            </button>
+            <small>
+              Bengaluru · Vegetarian · Excludes peanuts · ₹800 budget · 2-hour
+              session
+            </small>
+          </div>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
         </div>
       </section>
     </main>
