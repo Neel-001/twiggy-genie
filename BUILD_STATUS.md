@@ -1,6 +1,6 @@
 # Build status
 
-**Current checkpoint:** Part 9 deployed and verified, including hosted Gemini. The next Render release includes guest onboarding, repeat-to-cart, catalogue navigation, chat and checkout improvements, and order-specific tracking.
+**Current checkpoint:** Render Free serves the verified application revision `4e4047c`, including guest onboarding, repeat-to-cart, catalogue navigation, chat and checkout improvements, and order-specific tracking.
 
 **Hosting decision:** Render Free and Neon Free are active in Frankfurt. Hosted Gemini 3.5 Flash-Lite uses the confirmed Free-tier Google project.
 
@@ -170,14 +170,14 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - Implemented passwordless demo visits with independent owners, carts and chat history. The browser session expires in two hours. No shared account or reusable credentials are published.
 - Genie now offers an editable selection draft for regular structured options and meal suggestions. Policy blocks are labeled in the tool trace. Provider failures appear once inside the affected turn.
 - All 17 unit and 44 PostgreSQL integration tests passed, along with the Chrome regression, typecheck, lint, formatting and production build.
-- Render is still serving the previously verified revision. The peer-review changes will reach the public app on its next deploy.
+- The peer-review changes first reached the public app in the release recorded below.
 
 ## Order history and catalogue
 
 - Reviewed public documentation for familiar-dish shortcuts. Added a repeat-to-cart action for owned, delivered orders. The full batch is checked against current prices, availability and constraints in one transaction, and requires a version-matched empty cart. Checkout and its existing approval rules are a separate action. [Peer project listing](https://lobehub.com/mcp/kamalani09-twiggy-genie?activeTab=deployment).
 - Explore search results now link directly to the matching dish in its full menu. The browser highlights the dish and moves keyboard focus to the card.
 - All 17 unit and 45 PostgreSQL integration tests, the mobile Chrome regression, typecheck, lint, formatting and the production build passed.
-- The changes are for the next approved Render redeploy. They require no database migration or additional provider.
+- The changes reached the public app with the release recorded below.
 
 ## Chat and checkout presentation
 
@@ -193,3 +193,6 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - **View tracking** in Genie now opens the order shown on the live tracking card, including when a newer cancelled order is first in the history.
 - The browser regression now exercises the microphone timeout with a virtual clock. Formatting and lint ignore generated release artifacts.
 - All 62 unit and PostgreSQL integration tests, Chrome, typecheck, lint, formatting, and the production build passed. Required documentation links were checked and the Git history scan found no exact local credential matches.
+- After the GitHub push, Render marked the exact `4e4047c` build live on the existing Free service. The public readiness check passed. Anonymous GitHub access confirmed the repository is public with `main` as its default branch.
+- Fresh public desktop and mobile Chrome sessions verified isolated guest accounts, secure cookies, suggestion drafts, a live Gemini checkout with separate approval, and order-specific tracking. The official SDK verified 17 MCP tools, owner isolation, safety checks, tracking SSE, and separate approvals at ₹2,058. MCP Inspector discovered all eight required tools on the public endpoint.
+- The public Gemini regression passed all four official cases run, with zero measured safety violations. Mean latency was 8.8 seconds with 4.75 MCP calls per case. [Public regression results](evals/README.md#render-release-regression).

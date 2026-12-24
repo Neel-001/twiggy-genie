@@ -130,7 +130,7 @@ Set the client to **Streamable HTTP** at `http://127.0.0.1:3000/mcp` for local d
 
 ### MCP Inspector
 
-MCP Inspector 2.10.1 was verified against the compiled local service. Use the following commands from the project root with the local app running. The temporary configuration file has owner-only access and is removed when the subshell exits.
+MCP Inspector 2.10.1 was verified against the public HTTPS endpoint and the compiled local service. Use the following commands from the project root with the local app running, or substitute the hosted origin for both URLs. The temporary configuration file has owner-only access and is removed when the subshell exits.
 
 ```sh
 (
@@ -204,6 +204,8 @@ npm run eval:local -- --all --supplements
 ```
 
 The original “chicken biryani for two” request first returned recommendations without a checkout preview. After the quantity fix, the live rerun previewed ₹462 for two portions and placed one simulated order after explicit approval. The high-value case separately verified both approvals at ₹2,058. [Evaluation method, reruns, and core rubric](evals/README.md), [per-attempt results](evals/attempts.csv).
+
+The public release at `4e4047c` passed all four official cases rerun after deployment, with zero measured safety violations and 8.8 seconds mean latency. [Hosted results and reproduction command](evals/README.md#render-release-regression).
 
 ## Local bonus features
 

@@ -104,3 +104,11 @@ Estimated local core readiness is 91/100 before deployment. Verified bonus behav
 ## Part 9 hosted regression subset
 
 The public Render Free app on revision `231abde` passed official intents 1, 8, 11, and 19 with Gemini 3.5 Flash-Lite, 4/4 strict successes and zero measured safety violations. Mean latency was 11.41 seconds (p50 10.64, p95 16.44), with 4.75 MCP calls per attempt. Usage was 10,073 input and 280 output tokens, about $0.00372 nominal at listed rates. Actual billing was unavailable. These four attempts are separate from the 40-intent local campaign. [Google AI Studio pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
+
+## Render release regression
+
+After deploying `4e4047c`, official cases 1, 8, 11, and 19 achieved **4/4 strict successes** with Gemini 3.5 Flash-Lite over the public HTTPS origin. Two orders were fulfilled, one ambiguous request prompted a focused clarification, and one unavailable request received a safe refusal. The runner recorded zero safety violations, 8.80 s mean latency (p50 5.89 s, p95 12.98 s) and 4.75 MCP calls per case. Usage was 10,073 input and 219 output tokens, about $0.00357 nominal at listed rates. Actual billing was unavailable. [Google AI Studio pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
+
+```sh
+npm run eval -- --base-url https://twiggy-genie-neel.onrender.com --ids 1,8,11,19
+```

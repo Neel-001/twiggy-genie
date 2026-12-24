@@ -38,4 +38,6 @@ npm run eval -- --base-url https://your-service.onrender.com --ids 1,8,11,19
 
 The release verifier uses two isolated evaluator profiles, the official MCP SDK, direct safety and ownership checks, normal and high-value placement, and a real tracking SSE transition. The optional model check verifies an approved live checkout. The verifier leaves synthetic orders in the target database. Use a dedicated competition deployment and allow for model quota.
 
+Revision `4e4047c` passed public readiness, external MCP SDK and Inspector discovery, and fresh desktop and mobile Chrome checks after the manual deployment. See [the release audit](BUILD_STATUS.md#release-audit).
+
 Keep a secure backup before applying migrations to an established database. Use Neon’s restore window or an encrypted local `pg_dump`, depending on the plan. Backups can contain account and address data. Keep them out of Git. For recovery, redeploy the last compatible image or commit, restore the database into a separate branch or instance if needed, then update `DATABASE_URL` and re-run readiness and release verification. Avoid resetting the production database. The simulator advances on the next owned read from persisted timestamps.
