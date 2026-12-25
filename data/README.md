@@ -7,7 +7,9 @@ npm run data:import -- /path/to/1797832421911-twiggy_genie_v1.zip
 npm run data:verify
 ```
 
-The original ZIP tested has SHA-256 `c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35ce5c68f`. The importer accepts the six expected files, bounds their size, writes only known filenames, and checks the restaurant and dish CSVs against their JSON equivalents before writing. The archive contains three JSON files, two CSV files, and the official README. Future seeding uses JSON.
+The original ZIP tested has SHA-256 `c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35ce5c68f`. The importer accepts the six expected files, bounds their size, writes only known filenames, and checks the restaurant and dish CSVs against their JSON equivalents before writing. The archive contains three JSON files, two CSV files, and the official README. The seed reads the validated JSON files from `data/twiggy_genie_v1/`.
+
+After setting up the local PostgreSQL database, run `npm run db:seed` to load the validated catalogue. Re-running the seed upserts restaurants and dishes while preserving user, cart and order records. See [local setup](../README.md#local-setup) and [evaluation reports](../evals/README.md).
 
 ## Integrity report
 

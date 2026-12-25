@@ -1,26 +1,26 @@
 # Twiggy Genie
 
-Twiggy Genie is an India AI Open Round 2 project for simulated food ordering through a web assistant and a remote MCP server.
+Twiggy Genie is Neel’s India AI Open Round 2 project for simulated food ordering through a web assistant and a remote MCP server. Neel contributed code and developed the project with AI assistance. [AI usage and contributions](AI_USAGE.md)
 
 ## Try the live release
 
 Open the [hosted app](https://twiggy-genie-neel.onrender.com/) in a fresh browser and choose **Try demo**. Ask “What should I eat right now?” to see suggestions and the MCP trace. For an evaluator client, send the profile JSON to [`POST /api/eval/token`](#authentication-and-profiles) on the hosted origin, then connect over Streamable HTTP at [`/mcp`](https://twiggy-genie-neel.onrender.com/mcp) with the returned bearer token. [Catalogue readiness](https://twiggy-genie-neel.onrender.com/api/ready) can take a moment when the Free service wakes up.
 
-## Build status
+## What’s implemented
 
-| Feature                                                  | Status                                                                |
-| -------------------------------------------------------- | --------------------------------------------------------------------- |
-| Express API, React workspace, health, fixture validation | Part 1 verified locally                                               |
-| M1 Auth, profiles, isolated evaluator users              | Browser and API verified locally with PostgreSQL                      |
-| M2 Commerce and order simulator, M5 server guardrails    | REST API verified locally with PostgreSQL                             |
-| M3 Remote MCP                                            | Verified locally with the official SDK client and MCP Inspector       |
-| M4 Genie agent and G1 tool-event streaming               | Backend verified locally with Gemini and MCP                          |
-| M4 web app and G3 live tracking                          | Verified in desktop and mobile Chrome with real Gemini and MCP        |
-| M6 End-to-end evaluations                                | 40 official intents run locally against real Gemini and MCP           |
-| G2 Preference memory and bonus features                  | Delivered-order memory, meal suggestions, Hinglish, and browser voice |
-| Public application deployment                            | Render Free, Neon Free, and hosted Gemini verified.                   |
+| Requirement            | Verified behavior                                                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| M1 · Auth and profiles | Signup, login, guest sessions, dietary profiles, and isolation between users                                                 |
+| M2 · Commerce API      | Filtered menus, distance-based ETA, versioned carts, and simulated order tracking                                            |
+| M3 · Remote MCP        | All eight required tools verified on public HTTPS with MCP Inspector and the official SDK                                    |
+| M4 · Genie agent       | Clarifying questions, multi-turn cart edits, exact dish selection, and explicit checkout approvals                           |
+| M5 · Guardrails        | Server checks for diet, allergens, availability and budget, plus two approvals above ₹2,000                                  |
+| M6 · Evaluations       | All 40 official intents exercised locally, with separate hosted regression results                                           |
+| G1–G3 and bonus        | Streaming tool activity, delivered-order memory, live tracking, Hinglish, time-based suggestions, and browser voice controls |
 
-Select **Try demo** on the sign-in page for a private, two-hour guest session. To test account creation, open the app in a private window and use **Create an account** with a synthetic email, test address, and a password of at least 12 characters. No email verification is required locally. See [build status](BUILD_STATUS.md), [architecture](ARCHITECTURE.md), and [AI usage](AI_USAGE.md).
+**Try demo** creates a private two-hour guest session. To exercise account creation, choose **Create an account** and use a synthetic email and delivery address. Passwords require at least 12 characters.
+
+[Architecture](ARCHITECTURE.md) · [Deployment and release verification](DEPLOYMENT.md#verified-releases) · [Evaluations](evals/README.md) · [AI usage and contributions](AI_USAGE.md) · [Walkthrough](WALKTHROUGH.md)
 
 ## Local setup
 
@@ -29,7 +29,7 @@ Use Node.js 24.18.0, npm 11.16.0, PostgreSQL 17, and Python 3.10+ for ZIP import
 ```sh
 npm ci
 cp .env.example .env
-# Replace CHANGE_ME in .env with a local-only URL-safe password.
+# Set the same local URL-safe password in POSTGRES_PASSWORD and DATABASE_URL.
 docker compose up -d --wait postgres
 npm run db:migrate
 npm run data:import -- /path/to/1797832421911-twiggy_genie_v1.zip
@@ -48,7 +48,7 @@ npm test
 npm run build
 ```
 
-Use `npm run dev` for the local browser workflow. The production build serves the SPA and HTTP routes on one origin. `npm start` requires an HTTPS hostname matching `APP_ORIGINS`, with HTTPS provided by the deployment or a local TLS reverse proxy. The dataset tests require the imported ZIP, which stays local. See [deployment and recovery](DEPLOYMENT.md) and [dataset provenance and integrity](data/README.md).
+Set `GOOGLE_GENERATIVE_AI_API_KEY` in the server’s `.env` to enable model-assisted discovery. Browsing menus, exact dish selection and checkout also work with Gemini unconfigured. Use `npm run dev` for the local browser workflow. The production build serves the SPA and HTTP routes on one origin. `npm start` requires an HTTPS hostname matching `APP_ORIGINS`, with HTTPS provided by the deployment or a local TLS reverse proxy. The dataset tests require the imported ZIP, which stays local. See [deployment and recovery](DEPLOYMENT.md) and [dataset provenance and integrity](data/README.md).
 
 ## Competition interface
 
@@ -194,7 +194,7 @@ Select **Preview checkout** from the cart or ask Genie to order. The review card
 
 The Orders screen shows history and a live timeline. Use **Add order to cart** on a delivered order to put the same dishes and quantities into an empty cart at current prices. The cart is ready for separate checkout review. In Explore, select a matching dish name to open its full menu and focus that dish. The browser reconnects to the owner-scoped tracking stream and reads REST snapshots while the stream is unavailable. A live status card also appears in chat. Open **Connect MCP** for an endpoint and a command that creates a fresh evaluator token without displaying any existing credentials.
 
-## Live evaluation results
+## Evaluation results
 
 The local Gemini 3.5 Flash-Lite campaign covered **all 40 official intents**. The latest outcome per intent was **35/40 strict successes** and five fixture mismatches. Across all retries, the runner recorded **35/45 official attempts** and **7/8 supplemental attempts** as strict successes, with zero measured safety violations across those 53 attempts.
 
@@ -207,9 +207,9 @@ npm run eval:local -- --all --supplements
 
 The original “chicken biryani for two” request first returned recommendations without a checkout preview. After the quantity fix, the live rerun previewed ₹462 for two portions and placed one simulated order after explicit approval. The high-value case separately verified both approvals at ₹2,058. [Evaluation method, reruns, and core rubric](evals/README.md), [per-attempt results](evals/attempts.csv).
 
-The public release at `4e4047c` passed all four official cases rerun after deployment, with zero measured safety violations and 8.8 seconds mean latency. [Hosted results and reproduction command](evals/README.md#render-release-regression).
+The public six-case regression passed five cases on the first run. Case 26 passed on retry after a transient Gemini error. The grader measured zero safety violations across the seven attempts. Later case 26 retests are recorded separately. [Hosted regression](evals/README.md#exact-selection-release-regression), [case 26 follow-up](evals/README.md#case-26-follow-up).
 
-## Local bonus features
+## Bonus features
 
 - **Hinglish.** Genie can handle mixed English and Hindi for browsing and short cart edits. A live flow found spicy vegetarian options under ₹300 without listed peanuts, changed a cart to two portions with “isko do kar do,” and placed the ₹686 simulated order after a separate “haan confirm karo.” Coverage is limited to the tested phrasing and confirmation variants.
 - **Time-of-day suggestions.** “What should I eat right now?” uses the browser’s time zone, with Asia/Kolkata as the default. Genie explains the meal window and suggests current eligible catalogue dishes at their real prices and ETAs. Explicit breakfast, lunch, or dinner requests can override the inferred period.
@@ -220,6 +220,6 @@ The public release at `4e4047c` passed all four official cases rerun after deplo
 
 ## Release and hosting
 
-The Docker image serves the SPA, API, chat and MCP on one port. Local HTTPS release checks passed with a fresh browser, an external MCP SDK client, live Gemini, simulated checkout, and order recovery after a container restart. The public GitHub repository is available. The [public demo](https://twiggy-genie-neel.onrender.com) runs on Render Free with Neon Free. Fresh desktop and mobile Chrome sessions and an external MCP SDK client verified signup, menus, editable carts, simulated checkout, secure cookies, bearer isolation and live tracking. Gemini 3.5 Flash-Lite was also verified on the public origin with a live browser checkout and four official regression intents. See [hosted evaluation results](evals/README.md#part-9-hosted-regression-subset).
+The Docker image serves the SPA, API, chat and MCP on one HTTPS origin. The [public demo](https://twiggy-genie-neel.onrender.com/) uses Render Free with Neon Free. Public checks covered desktop and mobile checkout, live Gemini, all required MCP tools, isolation, tracking, and model-free exact dish selection. [Verified releases](DEPLOYMENT.md#verified-releases).
 
 Use Render Free for the application and Neon Free for PostgreSQL. The free app can take about a minute to wake after inactivity, and the database and model have separate quotas. The [deployment and recovery guide](DEPLOYMENT.md) covers server variables, catalogue seeding, HTTPS verification and rollback. [Render free limits](https://render.com/docs/free), [Neon plans](https://neon.com/docs/introduction/plans).

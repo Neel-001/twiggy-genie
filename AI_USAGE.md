@@ -1,49 +1,24 @@
-# AI usage log
+# AI usage and contributions
 
-| Date (IST)  | Tool         | Assistance and verification                                                                                                                                                                                                                        |
-| ----------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 23 Dec 2026 | OpenAI Codex | Read the supplied plan and challenge screenshots, inspected the catalogue, wrote the Part 1 scaffold and documentation, and ran the fixture, HTTP, and build checks. Used official framework docs and npm metadata to check version compatibility. |
+I’m Neel, the entrant and owner of Twiggy Genie. I contributed code and directed the project. I supplied the competition requirements and dataset, chose the hosting and model constraints, and requested changes to the ordering experience. I authorized the public releases. I used OpenAI Codex as a coding assistant for implementation, testing, research, and documentation.
 
-This log records Codex work and automated checks. Entrant review has not been recorded. No model-provider calls or competition intent runs were performed in Part 1.
+The log describes what Codex helped with across the project. It records the work and how we checked it.
 
-## Part 2 · 23 December 2026 IST
+| Phase             | Project work                                                             | How I used Codex                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 · Foundation    | Workspace setup, challenge contract, and dataset import                  | I supplied the brief, screenshots, and official ZIP. Codex helped scaffold the workspace, validate the fixtures, and run HTTP and build checks.                                                                        |
+| 2 · Identity      | PostgreSQL schema, authentication, profiles, and evaluator tokens        | Codex helped write and test the migrations, seed, owner isolation, and browser session behavior.                                                                                                                       |
+| 3 · Commerce      | Catalogue, cart rules, checkout, and order simulation                    | Codex helped implement and test price and ETA calculations, server-side safety checks, transactional placement, and lifecycle recovery.                                                                                |
+| 4 · MCP           | Authenticated Streamable HTTP and typed tools                            | Codex helped integrate the official TypeScript SDK and verify the contract with the SDK client and MCP Inspector.                                                                                                      |
+| 5 · Genie agent   | Chat, tool orchestration, conversation history, and approvals            | Codex helped implement and test tool grounding and the approval flow. Gemini 3.5 Flash-Lite handled two live smoke turns. Deterministic regression tests used a model double with real HTTP, MCP, and PostgreSQL.      |
+| 6 · Web workspace | Responsive chat, profile, catalogue, cart, and tracking                  | Codex helped build and test the interface in desktop and mobile Chrome. OpenAI image generation supplied the illustrative dish photograph.                                                                             |
+| 7 · Evaluation    | Official intents, supplemental cases, and grading                        | Codex helped build the evaluator and diagnose failures. The live campaign used Gemini and the real MCP transport for all 40 official intents. Failed attempts and reruns are preserved in the evaluation evidence.     |
+| 8 · Refinements   | Hinglish, meal suggestions, preference memory, and voice controls        | Codex helped implement these features and test them. The browser voice tests used simulated speech drivers. Browser speech is a separate facility from Gemini.                                                         |
+| 9 · Deployment    | Render Free, Neon Free, and Gemini configuration                         | I chose Free-tier hosting, configured provider access, and approved deployment. Codex helped package the app and verify public Chrome, MCP, and Gemini flows.                                                          |
+| Post-release      | Guest access, repeat orders, checkout recovery, and exact dish selection | I requested comparison with peer projects and improvements to the live ordering experience. Codex helped research, implement, and test those changes, including the model-free selection path and the case 26 retests. |
 
-OpenAI Codex implemented and tested the PostgreSQL migration, fixture seed, authentication, profiles, evaluator token issuance, and documentation. Codex used Prisma and Node documentation and exercised the HTTP and persistence flows on a dedicated local PostgreSQL database. No model-provider calls or competition intent evaluations occurred in this part.
+## Runtime AI and evidence
 
-## Part 3 · 23 December 2026 IST
+Gemini 3.5 Flash-Lite helps interpret open-ended discovery requests and choose from authorized MCP tools. The app validates catalogue facts and cart changes in code, and its checkout flow requires a separate user approval. Exact dish selections, meal suggestions, cart review, and approval processing can run through MCP without Gemini.
 
-OpenAI Codex implemented the commerce REST API, shared catalogue and cart guardrails, transactional checkout, and timestamp-driven order simulator. Codex verified the implementation using the official fixtures against the dedicated local PostgreSQL database. No LLM calls or competition intent evaluations occurred in this part.
-
-## Part 4 · 23 December 2026 IST
-
-OpenAI Codex implemented the authenticated stateless MCP adapter and typed tool registry on the official TypeScript SDK. Codex verified the local endpoint with the SDK client, HTTP protocol checks, and MCP Inspector against the dedicated PostgreSQL test database. No LLM calls or competition intent evaluations occurred in this part.
-
-## Part 5 · 23 December 2026 IST
-
-OpenAI Codex implemented and tested Genie chat, authenticated MCP orchestration, conversation persistence, and the explicit approval flow. Gemini 3.5 Flash-Lite handled two live model-assisted smoke turns using the official catalogue and MCP endpoint. Automated regressions used a deterministic model double with real HTTP, MCP, and PostgreSQL. The competition intent suite is scheduled for Part 7.
-
-## Part 6 · 23 December 2026 IST
-
-OpenAI Codex implemented the responsive Genie workspace, account and profile flows, catalogue, cart, checkout UI, and authenticated order tracking. Codex verified the flows in real desktop and fresh mobile Chrome contexts. Gemini 3.5 Flash-Lite handled the live ordering turn through MCP. OpenAI image generation produced the labeled illustrative dosa photograph used in the web interface. No competition intent evaluations were performed in this part.
-
-## Part 7 · 23 December 2026 IST
-
-OpenAI Codex built and tested the evaluation runner and independent catalogue checks, diagnosed failures against the live service, and added targeted agent and MCP regressions. The evaluation used the existing Gemini 3.5 Flash-Lite configuration for 40 official intents and four supplemental scenarios. Repeat attempts and provider errors are recorded. Deterministic tests use model doubles in a separate suite and are excluded from the live metrics.
-
-## Part 8 · 24 December 2026 IST
-
-OpenAI Codex implemented and tested Hinglish cart handling, time-zone-aware catalogue suggestions, delivered-order preference memory, and browser voice controls. Four official regression intents and the live Hinglish ordering flow used the existing Gemini 3.5 Flash-Lite model. Local Chrome tests simulated browser speech drivers and verified that real chat, MCP traces, checkout and live order updates still worked. Voice uses browser facilities and adds no model provider key.
-
-## Part 9 · 24 December 2026 IST
-
-OpenAI Codex prepared the production image, release verifier, deployment guide and walkthrough dossier. Local HTTPS verification used Chrome, the official MCP client, the real Gemini 3.5 Flash-Lite provider and the dedicated PostgreSQL test database. No entrant review is recorded. Hosted verification used the same model on the confirmed Free tier with the public Chrome and external SDK checks.
-
-## Post-release peer review
-
-OpenAI Codex compared public competition examples, audited the app’s sign-in and chat behavior, and implemented guest onboarding and chat feedback fixes. Browser regression tests use real Twiggy routes with a model-options stream fixture for the selection interface.
-
-OpenAI Codex also reviewed public ordering workflows and implemented a repeat-to-cart action and focused navigation from search results to menu dishes. Those paths run through the existing commerce API without model calls.
-
-OpenAI Codex refined the mobile and desktop chat layout, added in-memory drafts per chat, and tested recovery from a stale checkout preview and the two-step high-value confirmation in Chrome.
-
-OpenAI Codex added model-free handling for explicit dish selections through authenticated MCP. Tests use real catalogue, cart and checkout services. Open-ended discovery still uses Gemini.
+The [evaluation report](evals/README.md) separates measured Gemini runs from deterministic tests and records provider failures and retries. The [architecture](ARCHITECTURE.md) describes the model boundary, and the [deployment guide](DEPLOYMENT.md#verified-releases) lists the public release checks.

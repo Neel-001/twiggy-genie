@@ -4,7 +4,13 @@
 
 Twiggy Genie accepts natural-language food requests in its web app and exposes the same catalogue, cart and order services over authenticated MCP. A query goes through per-user constraints and the official catalogue. The user reviews an exact simulated order, then approves it separately. PostgreSQL stores the cart version, confirmation, final order and lifecycle. The React app shows the MCP trace and live tracking.
 
-For a demonstration, sign up with a synthetic address for Bengaluru. Choose vegetarian, exclude peanuts, and set a ₹900 profile cap. Ask for one Mysore Masala Dosa, dish D0001 from R001. Expand the visible MCP activity, edit the quantity to two, review ₹686 and confirm separately. Watch the tracking event. For an allergen rejection, use a peanut-excluding evaluator token and try D0010. For the high-value flow, use a fresh ₹3,000 profile and request six D0001 servings. The ₹2,058 preview requires two separate approvals. Retrieve R007’s menu and show how only the structured fields reach the client. Use the [public app](https://twiggy-genie-neel.onrender.com) for browser checkout and MCP. The public demo has also been verified with the live Gemini ordering flow.
+### Live demo
+
+1. Open the [live app](https://twiggy-genie-neel.onrender.com/) in a fresh browser and choose **Try demo**. The guest profile is vegetarian in Bengaluru, excludes peanuts, and has an ₹800 budget.
+2. Send `Add D0001 from R001`. Inspect the three MCP calls. One Mysore Masala Dosa is added at ₹343.
+3. Request a checkout preview, then send `make it two`. The quantity change invalidates the earlier approval, and Genie shows a fresh ₹686 review. Confirm separately and open live tracking.
+4. For high-value checkout, create a separate synthetic account with a ₹3,000 budget and add six portions of D0001. Review ₹2,058, continue to the second approval, then confirm.
+5. For external MCP, mint a token for a peanut-excluding Bengaluru evaluator profile and try adding D0010. Then inspect the R007 menu to see the structured catalogue response. [Evaluator setup](README.md#competition-interface).
 
 ## Code and architecture questions
 
@@ -33,8 +39,8 @@ For a demonstration, sign up with a synthetic address for Bengaluru. Choose vege
 
 ```text
 Twiggy Genie finds meals and manages simulated orders from a web chat or any compatible MCP client.
-Gemini, PostgreSQL and a shared commerce API enforce diet, allergies, budget and separate checkout approvals, with live cart and tracking.
-Next I would improve handling of unavailable dishes and measure cold-start reliability over the public test window.
+Genie uses Gemini for open-ended requests, while the shared commerce layer enforces diet, allergen and budget rules and requires separate checkout approval.
+My next improvement would be to monitor cold starts and measure availability throughout the public evaluation window.
 ```
 
 ## Submission checklist
@@ -46,5 +52,5 @@ Next I would improve handling of unavailable dishes and measure cold-start relia
 - [x] Validate public HTTPS in fresh desktop and mobile browser sessions
 - [x] Validate public token issuance, external MCP, tracking SSE and isolation
 - [x] Enable hosted Gemini on its Free tier and verify public model behavior
-- [ ] Verify free-tier operation and the January 31 availability target
+- [ ] Verify sustained availability through January 31, 2027
 - [ ] Entrant verifies the links and submits the form
