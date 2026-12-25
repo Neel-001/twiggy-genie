@@ -22,7 +22,7 @@ Open the [hosted app](https://twiggy-genie-neel.onrender.com/) in a fresh browse
 
 **Try demo** creates a private two-hour guest session. To exercise account creation or password login, choose **Create an account**, set a password of at least 12 characters, and use a synthetic email and delivery address. You can then sign out and log in with that test account.
 
-[Architecture](ARCHITECTURE.md) · [Deployment and release verification](DEPLOYMENT.md#verified-releases) · [Evaluations](evals/README.md) · [AI usage and contributions](AI_USAGE.md) · [Walkthrough](WALKTHROUGH.md)
+[Architecture](ARCHITECTURE.md) · [Deployment and release verification](DEPLOYMENT.md#verified-releases) · [Evaluations](evals/README.md) · [AI usage and contributions](AI_USAGE.md)
 
 ## Local setup
 
