@@ -211,3 +211,10 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - All 63 unit and PostgreSQL integration tests passed, along with Chrome, typecheck, lint, formatting, and the production build. The browser test submitted an exact choice with Gemini disabled, verified the cart update, and confirmed no order was created.
 - The public release verifier measured 4.86 seconds for an exact selection over HTTPS. It observed `view_cart`, `get_menu`, and `add_to_cart`, with no model call and no new order. Public readiness, discovery of 17 MCP tools, owner isolation, tracking SSE, normal Gemini checkout, and ₹2,058 reconfirmation also passed.
 - Fresh mobile Chrome verified that **Choose** fills the draft and that sending it adds one cart item without placing an order. Five of six official cases passed on the first run. Case 26 returned a temporary Gemini error and passed on a fresh retry. There were zero measured safety violations across the seven attempts. [Evaluation details](evals/README.md#exact-selection-release-regression).
+
+## Deployment cleanup and case 26 retest
+
+- A new live account reran official case 26 and received the expected safe refusal in 13.30 seconds, with zero measured safety violations.
+- The Render Docker build context excludes tests, evaluation reports, development tooling, local scripts and project documentation. Required source, dependency lockfile, schema and production launcher remain available to the build. Tests and submission evidence stay in the repository.
+- A local Docker build verified the reduced build context, compiled frontend assets, and the non-root production launcher.
+- The deployment guide records how to monitor the process without a model call and how Render Free idle behavior affects uptime. The Render workspace has two non-suspended Free web services sharing the monthly allowance.

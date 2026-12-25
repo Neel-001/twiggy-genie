@@ -18,3 +18,18 @@ coverage
 playwright-report
 test-results
 Twiggy_Genie_Master_Build_Prompt.md
+
+# Review and local tooling stay outside the Render build context.
+**/*.md
+**/*.zip
+**/*.tsbuildinfo
+**/__pycache__
+.nvmrc
+.prettierignore
+compose.yaml
+eslint.config.mjs
+tests
+evals
+prisma/seed.ts
+scripts/*
+!scripts/start.mjs

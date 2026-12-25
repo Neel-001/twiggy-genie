@@ -29,6 +29,12 @@ Render API provisioning requires `services.read_write` in the target workspace. 
 
 The process probe `/health` avoids spending database compute while the app is idle. `/api/ready` separately verifies the seeded catalogue and returns a safe status. Check readiness before publishing a link. If the edge is still waking, allow it to finish before running the live suite.
 
+### Monitoring and cold starts
+
+Use a public HTTP GET to `/health` for routine process monitoring. It uses no Gemini calls and does not query PostgreSQL. Treat `/api/ready` as a separate catalogue check before a demonstration. For a monitor that allows cold starts, give the initial check up to 90 seconds and retry a failed check once before alerting.
+
+Thirty-minute checks can detect availability problems. Render Free can sleep between them because its idle threshold is 15 minutes. More frequent traffic can keep the instance active, which consumes the shared allowance. A service kept active throughout a 31-day month uses 744 of the workspace’s 750 Free instance hours. Allow for other Free services in the same workspace before considering an around-the-clock schedule. Render’s paid compute plans remove idle spin-down. [Render cold-start and instance-hour guidance](https://render.com/articles/do-render-apps-sleep-or-have-cold-starts).
+
 ## Verify and recover
 
 ```sh
