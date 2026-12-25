@@ -1,8 +1,8 @@
 # AI usage and contributions
 
-I’m Neel, the entrant and owner of Twiggy Genie. I contributed code and directed the project. I supplied the competition requirements and dataset, chose the hosting and model constraints, and requested changes to the ordering experience. I authorized the public releases. I used OpenAI Codex as a coding assistant for implementation, testing, research, and documentation.
+I’m Neel, the entrant and owner of Twiggy Genie. I supplied the project ideas, suggested changes to the ordering flow, contributed code, and helped improve the implementation as we iterated. OpenAI Codex helped me write and revise code, run tests, diagnose failures, and document the result. I supplied the competition brief and dataset, chose the Free-tier hosting and model constraints, and authorized the public releases.
 
-The log describes what Codex helped with across the project. It records the work and how we checked it.
+The log records where I used AI assistance and how we checked the work.
 
 | Phase             | Project work                                                             | How I used Codex                                                                                                                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

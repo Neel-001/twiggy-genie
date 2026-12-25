@@ -18,13 +18,17 @@ Open the [hosted app](https://twiggy-genie-neel.onrender.com/) in a fresh browse
 | M6 · Evaluations       | All 40 official intents exercised locally, with separate hosted regression results                                           |
 | G1–G3 and bonus        | Streaming tool activity, delivered-order memory, live tracking, Hinglish, time-based suggestions, and browser voice controls |
 
-**Try demo** creates a private two-hour guest session. To exercise account creation, choose **Create an account** and use a synthetic email and delivery address. Passwords require at least 12 characters.
+### Test access
+
+**Try demo** creates a private two-hour guest session. To exercise account creation or password login, choose **Create an account**, set a password of at least 12 characters, and use a synthetic email and delivery address. You can then sign out and log in with that test account.
 
 [Architecture](ARCHITECTURE.md) · [Deployment and release verification](DEPLOYMENT.md#verified-releases) · [Evaluations](evals/README.md) · [AI usage and contributions](AI_USAGE.md) · [Walkthrough](WALKTHROUGH.md)
 
 ## Local setup
 
 Use Node.js 24.18.0, npm 11.16.0, PostgreSQL 17, and Python 3.10+ for ZIP import. npm workspaces use a single lockfile. The foundation uses Express 5.3.0, React 19.3.1, Vite 8.4.5, TypeScript 6.0.3, Zod 4.6.7, PostgreSQL 17.9 and Prisma 7.10.1.
+
+Copy [the environment template](.env.example) before starting. Set any real provider key in your local environment or the host’s secret settings.
 
 ```sh
 npm ci
