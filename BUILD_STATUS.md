@@ -1,6 +1,6 @@
 # Build status
 
-**Current checkpoint:** Render Free serves revision `f769ca2` with model-free exact dish selection. The homepage compatibility fix from `957f94c` is included.
+**Current checkpoint:** Render Free serves revision `b03a467` with a reduced Docker build context. The public release verifier passed, including model-free exact selection.
 
 **Hosting decision:** Render Free and Neon Free are active in Frankfurt. Hosted Gemini 3.5 Flash-Lite uses the confirmed Free-tier Google project.
 
@@ -218,3 +218,4 @@ Group ordering and weather suggestions were deferred. No new provider or hosted 
 - The Render Docker build context excludes tests, evaluation reports, development tooling, local scripts and project documentation. Required source, dependency lockfile, schema and production launcher remain available to the build. Tests and submission evidence stay in the repository.
 - A local Docker build verified the reduced build context, compiled frontend assets, and the non-root production launcher.
 - The deployment guide records how to monitor the process without a model call and how Render Free idle behavior affects uptime. The Render workspace has two non-suspended Free web services sharing the monthly allowance.
+- Render marked `b03a467` live. The public release verifier passed readiness, 17 MCP tools, user isolation, tracking, ₹2,058 reconfirmation, and exact selection without a model call. On the redeployed revision, case 26 returned `MODEL_TRANSIENT` before a cart write and passed on a fresh retry in 6.82 seconds. [Case 26 retests](evals/README.md#case-26-follow-up).
